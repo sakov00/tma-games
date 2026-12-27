@@ -1,0 +1,1 @@
+{"name":"tma-games","private":true,"type":"module","scripts":{"dev":"wrangler pages dev public","deploy":"wrangler pages deploy public","check":"tsc --noEmit"},"devDependencies":{"wrangler":"^4.0.0","typescript":"^5.8.0","@cloudflare/workers-types":"^4.20250401.0"}}

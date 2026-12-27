@@ -1,0 +1,7 @@
+name = "tma-games"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "./public"
+[[d1_databases]]
+binding = "DB"
+database_name = "tma-games-db"
+database_id = "398f80a3-e223-42ee-81b7-fd357cc193b3"

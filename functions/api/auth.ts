@@ -1,0 +1,2 @@
+import {Env,authenticate,subscription,now,cookie,json} from '../utils/telegram';
+export const onRequestPost:PagesFunction<Env>=async({request,env})=>{const id=await authenticate(request,env);if(!id)return json({ok:false},401);const s=await subscription(env,id);const active=!!s&&s.expires_at>now();return json({ok:true,hasSubscription:active,expiresAt:s?.expires_at??null},200,{'Set-Cookie':active?await cookie(env,id,s!.expires_at):'session=; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=0'})};

@@ -1,0 +1,38 @@
+name: Deploy TMA Games
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - run: npm ci
+
+      - run: npm run check
+
+      - name: Create Pages project if missing
+        run: |
+          projects=$(npx wrangler pages project list)
+          if ! echo "$projects" | grep -qw tma-games; then
+            npx wrangler pages project create tma-games --production-branch=main
+          fi
+
+      - name: Deploy to Cloudflare
+        run: npx wrangler pages deploy public --project-name=tma-games --branch=main
