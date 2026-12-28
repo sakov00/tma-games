@@ -11,7 +11,7 @@ const source=await readFile(new URL('../functions/utils/tiers.ts',import.meta.ur
 const ts=stripTypeScriptTypes(source).replace("'./telegram'",JSON.stringify(new URL('../functions/utils/telegram.ts',import.meta.url).href));
 const {plans}=await import('data:text/javascript;base64,'+Buffer.from(ts).toString('base64'));
 const port=Number(process.env.PORT||8788);
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.jpg':'image/jpeg'};
 const reply=(res,status,data,headers={})=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers});res.end(JSON.stringify(data));};
 const localLikes=new Set();
 const server=http.createServer(async(req,res)=>{

@@ -1,10 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync,statSync} from 'node:fs';
+import {readFileSync,statSync,readdirSync} from 'node:fs';
 import {createContext,runInContext} from 'node:vm';
 import {games} from '../functions/utils/games.ts';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-const runtime=read('public/game-assets/dictionary.js')+'\n'+read('public/game-assets/game.js');
+const runtime=read('public/game-assets/dictionary.js')+'\n'+read('public/game-assets/art.js')+'\n'+read('public/game-assets/game.js');
 function node(tag='div',text=''){
  let own=text;const n={tag,className:'',children:[],style:{},disabled:false,attributes:{},append(...nodes){this.children.push(...nodes);},replaceChildren(...nodes){own='';this.children=[...nodes];},setAttribute(key,value){this.attributes[key]=value;},focus(){},click(){if(!this.disabled)this.onclick?.();}};
  Object.defineProperty(n,'textContent',{get(){return own+this.children.map(n=>n.textContent).join('');},set(x){own=String(x);this.children=[];}});
@@ -13,7 +13,7 @@ function node(tag='div',text=''){
  return n;
 }
 function boot(cfg){
- const nodes=Object.fromEntries(['game-data','play','title','stars','counter','bar'].map(id=>[id,node()]));
+ const nodes=Object.fromEntries(['game-data','play','title','stars','counter','bar','word-mode'].map(id=>[id,node()]));
  nodes['game-data'].textContent=JSON.stringify(cfg);
  const find=(r,id)=>r.id===id?r:r.children.map(x=>find(x,id)).find(Boolean);
  const context=createContext({document:{getElementById:id=>nodes[id]||find(nodes.play,id),createElement:tag=>node(tag),createTextNode:text=>node('#text',text)},window:{},setTimeout:fn=>{fn();return 1;},clearTimeout(){}});
@@ -50,9 +50,22 @@ for(const g of games)test('complete '+g.id,()=>{
   }
  }
  assert.ok(findClass(root,'finish'));assert.equal(nodes.bar.style.width,'100%');findClass(root,'restart').click();assert.ok(!findClass(root,'finish'));
- const size=['public/games/'+g.id+'/index.html','public/game-assets/game.js','public/game-assets/dictionary.js','public/game-assets/game.css','public/styles.css'].reduce((n,p)=>n+statSync(new URL('../'+p,import.meta.url)).size,0);assert.ok(size<5*1024*1024);
+ const artFiles=readdirSync(new URL('../public/game-assets/art/',import.meta.url)).map(name=>'public/game-assets/art/'+name);
+ const size=['public/games/'+g.id+'/index.html','public/game-assets/game.js','public/game-assets/dictionary.js','public/game-assets/game.css','public/styles.css',...(g.access==='free'?['public/game-assets/art.js','public/game-assets/illustrated.css',...artFiles]:[])].reduce((n,p)=>n+statSync(new URL('../'+p,import.meta.url)).size,0);assert.ok(size<5*1024*1024);
 });
 
 test('generated sessions vary across seeds and have valid unique answers',()=>{const c=createContext({});runInContext(read('public/game-assets/dictionary.js'),c);const make=runInContext('makeExercise',c);const seed=n=>()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296;};for(const g of games){const cfg=config(g);for(const target of [undefined,...g.sounds]){const data={...cfg,...(target?{target}:{})};const a=make(data,seed(1)),b=make(data,seed(987654));assert.notEqual(JSON.stringify(a),JSON.stringify(b),g.id);if(a.rounds){assert.ok(a.rounds.length>=4,g.id);for(const q of a.rounds){if(q.options){assert.ok(q.correct>=0&&q.correct<q.options.length);assert.equal(new Set(q.options.map(x=>typeof x==='string'?x:x.text)).size,q.options.length);}}}else assert.ok(a.pairs.length>=4);}}});
 
 test('expanded vocabulary contains at least ten times the initial 115 unique Russian words',()=>{const c=createContext({});runInContext(read('public/game-assets/dictionary.js'),c);const words=runInContext('exerciseWords.map(x=>x.word)',c);assert.ok(words.length>=1150);assert.equal(new Set(words).size,words.length);assert.ok(words.every(x=>/^[а-яё]+$/u.test(x)));});
+
+test('illustrated cards exist and every target generates distinct playable tasks',()=>{
+ const c=createContext({});runInContext(read('public/game-assets/dictionary.js')+'\n'+read('public/game-assets/art.js'),c);
+ const art=runInContext('speechGameArt.words.map(w=>[w,speechGameArt.source(w)])',c);assert.equal(art.length,52);
+ for(const [word,path] of art){assert.equal(readFileSync(new URL('../public'+path,import.meta.url)).readUInt16BE(0),0xffd8,word);assert.ok(runInContext('exerciseWords.some(x=>x.word==='+JSON.stringify(word)+')',c));}
+ for(const id of ['sound-hunt','sound-train'])for(const target of ['Р','Л','С','Ш','З','Ж','Ч','Ц']){
+  const {nodes,context}=boot({...config(games.find(g=>g.id===id)),target});
+  const tasks=runInContext('rounds',context);assert.ok(tasks.length>=4,id+target);
+  for(const q of tasks){if(id==='sound-hunt'){for(const o of q.options)assert.ok(art.some(([w])=>w===o.text));}else assert.ok(art.some(([w])=>w===q.cueArt));}
+  nodes['word-mode'].click();assert.equal(runInContext('cfg.pictureWords',context),undefined);assert.equal(nodes['word-mode'].textContent,'Все слова');nodes['word-mode'].click();assert.equal(runInContext('cfg.pictureWords.length',context),52);
+ }
+});

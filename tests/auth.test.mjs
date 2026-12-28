@@ -130,6 +130,14 @@ test('Premium still requires an active server-side subscription for every reques
  db.close();
 });
 
+test('public browser demo opens only the three free HTML entrypoints, never premium or arbitrary files', async () => {
+ const { db, env } = fixture();
+ for(const id of ['sound-hunt','sound-train','phrase-builder']) assert.equal((await getGame(env, `/games/${id}/index.html?demo=1`)).status,200);
+ for(const path of ['/games/sound-hunt/index.html','/games/sound-hunt/game.js?demo=1','/games/sound-hunt/index.html?demo=0','/games/sound-memory/index.html?demo=1','/games/unknown/index.html?demo=1','/games/sound-hunt/%2f..%2fsound-memory/index.html?demo=1']) assert.equal((await getGame(env,path)).status,403);
+ assert.equal(db.prepare('SELECT COUNT(*) AS n FROM users').get().n,0);
+ db.close();
+});
+
 test('the additive migration is repeatable and leaves payment schema intact', () => {
  const db = new DatabaseSync(':memory:');
  db.exec(read('schema.sql'));

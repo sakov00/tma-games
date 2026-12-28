@@ -7,17 +7,23 @@ const denied = () => new Response('Forbidden', { status: 403, headers: { 'Cache-
 
 export const onRequest: PagesFunction<Env> = async (context) => {
  const { request, env } = context;
- const path = new URL(request.url).pathname;
+ const url = new URL(request.url);
+ const path = url.pathname;
  const game = gameFromPath(path);
  if (!game) return denied();
 
+ // Public browser demo: strictly the free game's exact HTML entrypoint, no session creation.
+ const guestDemo = game.access === 'free' && path === `/games/${game.id}/index.html`
+   && url.searchParams.get('demo') === '1' && (request.method === 'GET' || request.method === 'HEAD');
  try {
+  if (!guestDemo) {
   const id = await session(request, env);
   if (!id) return denied();
   if (game.access === 'premium' && !demoFullAccess(env) && !isAdmin(env,id)) {
    // A valid account session alone does not grant Premium access.
    const access = await entitlement(env, id);
    if (access.tier < game.level) return denied();
+  }
   }
  } catch {
   console.error('Game authorization failed');

@@ -49,21 +49,22 @@ function makeExercise(cfg,random=Math.random){
  const rand=a=>choose(a,1)[0];
  const size=5+Math.floor(random()*4);
  const target=cfg.target||'Р';const needle=target.toLowerCase();
- const byTarget=exerciseWords.filter(x=>x.word.includes(needle));
- const bank=cfg.target&&byTarget.length>=8?byTarget:exerciseWords;
+ const words=Array.isArray(cfg.pictureWords)?exerciseWords.filter(x=>cfg.pictureWords.includes(x.word)):exerciseWords;
+ const byTarget=words.filter(x=>x.word.includes(needle));
+ const bank=cfg.target&&byTarget.length>=8?byTarget:words;
  const picture=x=>({text:x.word,icon:x.icon});
  const options=(correct,other)=>({options:[correct,...choose(other.filter(x=>(typeof x==='string'?x:x.text)!==(typeof correct==='string'?correct:correct.text)),2+Math.floor(random()*2))],correct:0});
  const numbers=(correct,min=1,max=12)=>options(String(correct),Array.from({length:Math.max(max,correct+2)-min+1},(_,i)=>String(i+min)));
  const wordCue=x=>x.icon?x.icon+'\n'+x.word:x.word;
  const roundWords=(items,make)=>choose(items,size).map(make);
  switch(cfg.id){
- case 'sound-hunt':return {rounds:roundWords(byTarget,x=>({prompt:'Найди слово с буквой '+target,...options(picture(x),exerciseWords.filter(w=>!w.word.includes(needle)).map(picture))}))};
- case 'sound-train':return {rounds:roundWords(byTarget.filter(x=>x.word.indexOf(needle)===x.word.lastIndexOf(needle)),x=>({prompt:'Где находится буква '+target+'?',cue:wordCue(x),speech:x.word,options:['В начале','В середине','В конце'],correct:x.word.startsWith(needle)?0:x.word.endsWith(needle)?2:1}))};
+ case 'sound-hunt':return {rounds:roundWords(byTarget,x=>({prompt:'Найди слово с буквой '+target,...options(picture(x),words.filter(w=>!w.word.includes(needle)).map(picture))}))};
+ case 'sound-train':return {rounds:roundWords(byTarget.filter(x=>x.word.indexOf(needle)===x.word.lastIndexOf(needle)),x=>({prompt:'Где находится буква '+target+'?',cue:cfg.pictureWords?x.word:wordCue(x),cueArt:x.word,speech:x.word,options:['В начале','В середине','В конце'],correct:x.word.startsWith(needle)?0:x.word.endsWith(needle)?2:1}))};
  case 'phrase-builder':{
   const subjects=['Соня','Саша','Света','Семён','Лиза','Рома','Миша','Женя'];
-  const actions=[['рисует',['солнце','ракету','цветок','дом','котёнка','машину']],['несёт',['сумку','рюкзак','книгу','шарф','коробку','игрушку']],['видит',['сову','лису','зайца','белку','жука','слона']],['покупает',['сок','сыр','сливу','грушу','яблоко','хлеб']]];
-  const combinations=subjects.flatMap(s=>actions.flatMap(([v,objects])=>objects.map(o=>[s,v,o]))).filter(words=>words.join(' ').toLowerCase().includes('с'));
-  return {rounds:roundWords(combinations,words=>({prompt:'Повтори порядок слов по образцу',words,cue:words.join(' '),speech:words.join(' ')}))};}
+  const actions=[['рисует',[['солнце','солнце'],['ракету','ракета'],['цветок','цветок'],['зебру','зебра'],['черепаху','черепаха'],['машину','машина']]],['несёт',[['рюкзак','рюкзак'],['книгу','книга'],['шарф','шарф'],['яблоко','яблоко'],['грушу','груша'],['цветок','цветок']]],['видит',[['сову','сова'],['лису','лиса'],['зайца','заяц'],['белку','белка'],['жука','жук'],['слона','слон']]],['покупает',[['сыр','сыр'],['персик','персик'],['лимон','лимон'],['грушу','груша'],['яблоко','яблоко'],['морковь','морковь']]]];
+  const combinations=subjects.flatMap(s=>actions.flatMap(([v,objects])=>objects.map(([o,art])=>({words:[s,v,o],art})))).filter(x=>x.words.join(' ').toLowerCase().includes('с'));
+  return {rounds:roundWords(combinations,({words,art})=>({prompt:'Повтори порядок слов по образцу',words,cue:words.join(' '),cueArt:art,speech:words.join(' ')}))};}
  case 'syllable-garden':{
   const entries=exerciseSyllables.map(x=>x.split('-'));
   const syllables=[...new Set(entries.map(x=>x[0]))];
