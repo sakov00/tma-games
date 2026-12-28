@@ -5,3 +5,7 @@ node_modules/
 
 /tma-games.zip
 /tma-games/
+
+# Local AI tooling and generated analysis
+/.local-tools/
+/graphify-out/

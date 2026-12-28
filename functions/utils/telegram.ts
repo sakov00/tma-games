@@ -1,4 +1,4 @@
-export interface Env { DB: D1Database; BOT_TOKEN: string; WEBHOOK_SECRET: string; APP_URL: string; SUPPORT_CONTACT: string }
+export interface Env { DB: D1Database; BOT_TOKEN: string; WEBHOOK_SECRET: string; APP_URL: string; SUPPORT_CONTACT: string; PAYMENTS_ENABLED?: string; DEMO_FULL_ACCESS?: string }
 export const now = () => Math.floor(Date.now()/1000);
 export const PERIOD = 2592000;
 export const PRICE = 100;
@@ -21,7 +21,8 @@ export async function validate(raw:string,env:Env):Promise<number|null>{
 }
 export async function authenticate(req:Request,env:Env){let raw=req.headers.get('X-Telegram-Init-Data'); if(!raw){try{raw=(await req.json<{initData:string}>()).initData}catch{return null}} return typeof raw==='string'?validate(raw,env):null}
 export async function subscription(env:Env,id:number){return env.DB.prepare('SELECT expires_at,is_canceled FROM subscriptions WHERE telegram_id=?').bind(id).first<{expires_at:number,is_canceled:number}>()}
-export async function cookie(env:Env,id:number,expiry:number){const end=Math.min(expiry,now()+3600);const data=`${id}.${end}`;return `session=${data}.${hex(await hmac(env.BOT_TOKEN,'session:v1:'+data))}; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=${Math.max(0,end-now())}`}
-export async function session(req:Request,env:Env){const v=req.headers.get('Cookie')?.match(/(?:^|;\s*)session=([^;]+)/)?.[1];if(!v)return null;const [id,end,sig,...rest]=v.split('.');if(rest.length||!sig||!/^\d+$/.test(id)||!/^\d+$/.test(end)||Number(end)<=now()||!Number.isSafeInteger(Number(id)))return null;return equal(sig,hex(await hmac(env.BOT_TOKEN,`session:v1:${id}.${end}`)))?Number(id):null}
+export const clearSessionCookie = 'session=; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=0';
+export async function cookie(env:Env,id:number){const end=now()+3600;const data=`${id}.${end}`;return `session=${data}.${hex(await hmac(env.BOT_TOKEN,'session:v1:'+data))}; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=${Math.max(0,end-now())}`}
+export async function session(req:Request,env:Env){if(!env.BOT_TOKEN?.trim())return null;const v=req.headers.get('Cookie')?.match(/(?:^|;\s*)session=([^;]+)/)?.[1];if(!v)return null;const [id,end,sig,...rest]=v.split('.');if(rest.length||!sig||!/^\d+$/.test(id)||!/^\d+$/.test(end)||!Number.isSafeInteger(Number(end))||Number(end)<=now()||!Number.isSafeInteger(Number(id))||Number(id)<=0)return null;return equal(sig,hex(await hmac(env.BOT_TOKEN,`session:v1:${id}.${end}`)))?Number(id):null}
 export async function bot(env:Env,method:string,body:unknown){const r=await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json<{ok:boolean,result:any}>();if(!r.ok||!j.ok)throw new Error('Telegram API failed: '+method);return j.result}
 export function payload(raw:string):number|null{try{const id=JSON.parse(raw).telegram_id;return Number.isSafeInteger(id)&&id>0?id:null}catch{return null}}

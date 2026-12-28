@@ -1,2 +1,33 @@
-import {Env,authenticate,subscription,now,cookie,json} from '../utils/telegram';
-export const onRequestPost:PagesFunction<Env>=async({request,env})=>{const id=await authenticate(request,env);if(!id)return json({ok:false},401);const s=await subscription(env,id);const active=!!s&&s.expires_at>now();return json({ok:true,hasSubscription:active,expiresAt:s?.expires_at??null},200,{'Set-Cookie':active?await cookie(env,id,s!.expires_at):'session=; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=0'})};
+import type { Env } from '../utils/telegram';
+import { authenticate, now, cookie, json, clearSessionCookie } from '../utils/telegram';
+import { games } from '../utils/games';
+import { entitlement, plans, paymentsEnabled, demoFullAccess } from '../utils/tiers';
+
+export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+ if (!env.BOT_TOKEN?.trim() || !env.DB) {
+  console.error('Auth configuration unavailable');
+  return json({ ok: false, error: 'AUTH_UNAVAILABLE' }, 503);
+ }
+
+ try {
+  const id = await authenticate(request, env);
+  if (!id) return json({ ok: false, error: 'INVALID_INIT_DATA' }, 401, {
+   'Set-Cookie': clearSessionCookie,
+  });
+
+  const timestamp = now();
+  await env.DB.prepare(`INSERT INTO users (telegram_id, created_at, last_seen_at)
+   VALUES (?, ?, ?)
+   ON CONFLICT(telegram_id) DO UPDATE SET last_seen_at = MAX(users.last_seen_at, excluded.last_seen_at)`)
+   .bind(id, timestamp, timestamp).run();
+
+  const access = await entitlement(env, id);
+  return json({ ok: true, hasSubscription: access.tier > 0, tier: access.tier, demoFullAccess: demoFullAccess(env), expiresAt: access.expiresAt, games, plans, paymentsEnabled: paymentsEnabled(env) }, 200, {
+   'Set-Cookie': await cookie(env, id),
+  });
+ } catch {
+  // Never log initData, user IDs, SQL parameters, cookies or credentials.
+  console.error('Auth request failed');
+  return json({ ok: false, error: 'AUTH_UNAVAILABLE' }, 503);
+ }
+};

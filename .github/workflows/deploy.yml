@@ -34,5 +34,8 @@ jobs:
             npx wrangler pages project create tma-games --production-branch=main
           fi
 
+      - name: Apply additive D1 schema
+        run: npx wrangler d1 execute tma-games-db --remote --file=schema.sql
+
       - name: Deploy to Cloudflare
         run: npx wrangler pages deploy public --project-name=tma-games --branch=main
