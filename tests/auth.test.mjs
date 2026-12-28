@@ -18,6 +18,8 @@ const load = (path, games = catalog) => import(moduleUrl(read(path)
 const { onRequestPost: auth } = await load('functions/api/auth.ts');
 const { onRequest: game } = await load('functions/games/_middleware.ts');
 const { onRequestPost: subscribe } = await load('functions/api/subscribe.ts');
+const { onRequestPost: likes } = await load('functions/api/likes.ts');
+const { onRequestPost: admin } = await load('functions/api/admin.ts');
 const { onRequestPost: webhook } = await load('functions/api/webhook.ts');
 // Exercise the real middleware with the enabled Premium catalog entries.
 const premiumCatalog = catalog;
@@ -40,6 +42,7 @@ function fixture() {
   return { bind(...args) { return {
    run: async () => { const r=db.prepare(sql).run(...args); return {meta:{changes:r.changes}}; },
    first: async () => db.prepare(sql).get(...args) ?? null,
+   all: async () => ({results:db.prepare(sql).all(...args)}),
   }; } };
  }, batch: async statements => { db.exec('BEGIN'); try { const results=[];for(const statement of statements)results.push(await statement.run());db.exec('COMMIT');return results; } catch(e){db.exec('ROLLBACK');throw e;} } } };
  return { db, env };
@@ -196,7 +199,7 @@ test('mock Telegram checkout validates tier/price and records recurring payments
 });
 
 test('temporary demo release opens premium for authenticated accounts only and disables invoices', async () => {
- const {db,env}=fixture(); delete env.DEMO_FULL_ACCESS; env.PAYMENTS_ENABLED='true';
+ const {db,env}=fixture(); env.DEMO_FULL_ACCESS='true'; env.PAYMENTS_ENABLED='true';
  const r=await post(env,initData()); assert.equal(r.status,200); const body=await r.json();
  assert.equal(body.demoFullAccess,true); assert.equal(body.tier,0); assert.equal(body.paymentsEnabled,false);
  assert.equal((await getGame(env,'/games/sound-memory/index.html',cookieFrom(r))).status,200);
@@ -204,3 +207,17 @@ test('temporary demo release opens premium for authenticated accounts only and d
  assert.equal((await subscribe({env,request:new Request('https://example.invalid/api/subscribe',{method:'POST'})})).status,503);
  assert.equal(db.prepare('SELECT count(*) AS n FROM tier_payments').get().n,0); db.close();
 });
+
+const apiPost=(handler,env,id,extra={})=>handler({env,request:new Request('https://example.invalid/api/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:initData(id),...extra})})});
+test('only the configured Telegram account has administrator access and premium bypass',async()=>{const {db,env}=fixture();const owner=123456789,other=987654321;env.ADMIN_TELEGRAM_ID=String(owner);
+ const a=await post(env,initData(owner)),b=await post(env,initData(other));assert.equal((await a.json()).isAdmin,true);assert.equal((await b.json()).isAdmin,false);
+ assert.equal((await getGame(env,'/games/sound-memory/index.html',cookieFrom(a))).status,200);assert.equal((await getGame(env,'/games/sound-memory/index.html',cookieFrom(b))).status,403);
+ assert.equal((await apiPost(admin,env,owner)).status,200);assert.equal((await apiPost(admin,env,other,{isAdmin:true,telegram_id:owner})).status,403);delete env.ADMIN_TELEGRAM_ID;assert.equal((await apiPost(admin,env,owner)).status,403);db.close();});
+test('one like per account and game, safe retry, unlike is not dislike',async()=>{const {db,env}=fixture();const a=123456789,b=987654321;await post(env,initData(a));await post(env,initData(b));
+ const gameId='sound-hunt';const set=(id,liked,extra={})=>apiPost(likes,env,id,{gameId,liked,...extra});
+ assert.equal((await (await set(a,true)).json()).likes,1);assert.equal((await (await set(a,true)).json()).likes,1);assert.equal((await (await set(b,true)).json()).likes,2);
+ assert.equal((await (await set(a,false)).json()).likes,1);assert.equal((await (await set(a,false)).json()).likes,1);assert.equal((await set(a,-1)).status,400);assert.equal((await set(a,true,{gameId:'unknown'})).status,400);
+ const own=(await (await post(env,initData(b))).json()).games.find(g=>g.id===gameId);assert.equal(own.liked,true);assert.equal(own.likes,1);
+ const stranger=(await (await post(env,initData(a))).json()).games.find(g=>g.id===gameId);assert.equal(stranger.liked,false);db.close();});
+
+test('new Telegram accounts receive an isolated signed profile and exactly the free games without a subscription',async()=>{const {db,env}=fixture();env.DEMO_FULL_ACCESS='false';for(const id of [101001,101002,101003,101004,101005]){const r=await post(env,initData(id));assert.equal(r.status,200);const body=await r.json();assert.equal(body.ownTelegramId,String(id));assert.equal(body.profile.firstName,'Test');assert.equal(body.tier,0);assert.equal(body.isAdmin,false);assert.equal(body.games.filter(g=>g.access==='free'&&g.enabled).length,3);for(const g of body.games){assert.equal((await getGame(env,'/games/'+g.id+'/index.html',cookieFrom(r))).status,g.access==='free'?200:403);}}assert.equal(db.prepare('SELECT COUNT(*) AS n FROM users').get().n,5);db.close();});

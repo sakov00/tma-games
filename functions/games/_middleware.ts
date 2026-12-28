@@ -1,7 +1,7 @@
 import type { Env } from '../utils/telegram';
 import { session } from '../utils/telegram';
 import { gameFromPath } from '../utils/games';
-import { entitlement, demoFullAccess } from '../utils/tiers';
+import { entitlement, demoFullAccess, isAdmin } from '../utils/tiers';
 
 const denied = () => new Response('Forbidden', { status: 403, headers: { 'Cache-Control': 'private, no-store' } });
 
@@ -14,7 +14,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
  try {
   const id = await session(request, env);
   if (!id) return denied();
-  if (game.access === 'premium' && !demoFullAccess(env)) {
+  if (game.access === 'premium' && !demoFullAccess(env) && !isAdmin(env,id)) {
    // A valid account session alone does not grant Premium access.
    const access = await entitlement(env, id);
    if (access.tier < game.level) return denied();

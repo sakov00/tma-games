@@ -1,7 +1,7 @@
 import type { Env } from '../utils/telegram';
-import { authenticate, now, cookie, json, clearSessionCookie } from '../utils/telegram';
-import { games } from '../utils/games';
-import { entitlement, plans, paymentsEnabled, demoFullAccess } from '../utils/tiers';
+import { authenticateProfile, now, cookie, json, clearSessionCookie } from '../utils/telegram';
+import { catalogWithLikes } from '../utils/games';
+import { entitlement, plans, paymentsEnabled, demoFullAccess, isAdmin } from '../utils/tiers';
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
  if (!env.BOT_TOKEN?.trim() || !env.DB) {
@@ -10,10 +10,11 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
  }
 
  try {
-  const id = await authenticate(request, env);
-  if (!id) return json({ ok: false, error: 'INVALID_INIT_DATA' }, 401, {
+  const profile = await authenticateProfile(request, env);
+  if (!profile) return json({ ok: false, error: 'INVALID_INIT_DATA' }, 401, {
    'Set-Cookie': clearSessionCookie,
   });
+  const id = profile.id;
 
   const timestamp = now();
   await env.DB.prepare(`INSERT INTO users (telegram_id, created_at, last_seen_at)
@@ -22,7 +23,9 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
    .bind(id, timestamp, timestamp).run();
 
   const access = await entitlement(env, id);
-  return json({ ok: true, hasSubscription: access.tier > 0, tier: access.tier, demoFullAccess: demoFullAccess(env), expiresAt: access.expiresAt, games, plans, paymentsEnabled: paymentsEnabled(env) }, 200, {
+  const admin = isAdmin(env, id);
+  const games = await catalogWithLikes(env,id);
+  return json({ ok: true, hasSubscription: access.tier > 0, tier: access.tier, isAdmin: admin, ownTelegramId: String(id), profile: {firstName:profile.firstName,lastName:profile.lastName,username:profile.username}, demoFullAccess: demoFullAccess(env), expiresAt: access.expiresAt, games, plans, paymentsEnabled: !admin && paymentsEnabled(env) }, 200, {
    'Set-Cookie': await cookie(env, id),
   });
  } catch {

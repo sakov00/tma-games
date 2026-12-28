@@ -13,11 +13,13 @@ const {plans}=await import('data:text/javascript;base64,'+Buffer.from(ts).toStri
 const port=Number(process.env.PORT||8788);
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8'};
 const reply=(res,status,data,headers={})=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers});res.end(JSON.stringify(data));};
+const localLikes=new Set();
 const server=http.createServer(async(req,res)=>{
  try{
   if(!['127.0.0.1:'+port,'localhost:'+port].includes(req.headers.host))return reply(res,403,{error:'Local demo only'});
   const u=new URL(req.url,'http://127.0.0.1:'+port);const tier=Number(req.headers.cookie?.match(/(?:^|;\s*)preview-tier=([0-3])(?:;|$)/)?.[1]||0);
-  if(u.pathname==='/api/auth'&&req.method==='POST')return reply(res,200,{ok:true,tier,hasSubscription:tier>0,expiresAt:tier?Math.floor(Date.now()/1000)+2592000:null,plans,games,paymentsEnabled:false,preview:true});
+  if(u.pathname==='/api/auth'&&req.method==='POST')return reply(res,200,{ok:true,tier,profile:{firstName:'Тестовый',lastName:'специалист',username:null},hasSubscription:tier>0,expiresAt:tier?Math.floor(Date.now()/1000)+2592000:null,plans,games:games.map(g=>({...g,likes:localLikes.has(g.id)?1:0,liked:localLikes.has(g.id)})),paymentsEnabled:false,preview:true});
+  if(u.pathname==='/api/likes'&&req.method==='POST'){let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>1024)return reply(res,400,{error:'Invalid body'});}const {gameId,liked}=JSON.parse(raw);if(!games.some(g=>g.id===gameId)||typeof liked!=='boolean')return reply(res,400,{error:'INVALID_LIKE'});if(liked)localLikes.add(gameId);else localLikes.delete(gameId);return reply(res,200,{ok:true,gameId,liked,likes:liked?1:0});}
   if(u.pathname==='/api/subscribe')return reply(res,503,{error:'PAYMENTS_DISABLED'});
   if(u.pathname==='/__preview/tier'&&req.method==='POST'){
    let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>1024)return reply(res,400,{error:'Invalid body'});}

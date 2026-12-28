@@ -9,9 +9,13 @@ export const plans = [
 ] as const;
 export function getPlan(tier: unknown) { return plans.find(p => p.tier === tier); }
 // Temporary launch mode; switch to false for normal subscription access.
-export const DEMO_RELEASE = true;
+export const DEMO_RELEASE = false;
 export function demoFullAccess(env: Env) { return env.DEMO_FULL_ACCESS === undefined ? DEMO_RELEASE : env.DEMO_FULL_ACCESS === 'true'; }
 export function paymentsEnabled(env: Env) { return !demoFullAccess(env) && env.PAYMENTS_ENABLED === 'true'; }
+// Exactly one configured Telegram account; never trust a client-supplied role or username.
+export function isAdmin(env: Env, id: number) {
+ return Number.isSafeInteger(id) && id > 0 && env.ADMIN_TELEGRAM_ID?.trim() === String(id);
+}
 
 export async function entitlement(env: Env, id: number) {
  // Legacy paid access remains valid as tier 1 until its paid period ends.
