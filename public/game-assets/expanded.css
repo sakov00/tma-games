@@ -8,5 +8,26 @@
 @keyframes stage-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@keyframes answer-pop{0%,100%{transform:scale(1)}45%{transform:scale(1.055)}}@keyframes answer-shake{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(-4px)}50%{transform:translateX(4px)}}
 @media(prefers-reduced-motion:reduce){.expanded-stage,.answer,.memory-card,.finish .celebrate{animation:none!important;transition:none!important}}
 .token .object-art{width:50px;height:50px;display:block;margin:auto;object-fit:contain;border-radius:8px}.expanded-stage .stage-art{animation:stage-in .25s ease-out}.game-panel[data-age="under10"] .answer-group .answer{font-size:clamp(16px,4vw,20px)}
-/* The illustration introduces the theme without interfering with task clues. */
-.game-panel[data-theme-art]::before{content:'';display:block;width:100%;height:clamp(96px,23vw,142px);border-radius:16px;background:var(--theme-art) center 52%/cover no-repeat;margin-bottom:15px;flex:none;animation:stage-in .25s ease-out}.game-panel[data-age="10plus"][data-theme-art]::before{height:clamp(82px,18vw,112px)}@media(prefers-reduced-motion:reduce){.game-panel[data-theme-art]::before{animation:none}}
+/* All thematic artwork is displayed in full; the frame never crops its image. */
+[data-game] .game-theme{display:flex;align-items:center;justify-content:center;flex:none;width:100%;height:clamp(148px,40vw,205px);margin:0 0 15px;padding:5px;border:1px solid #fff9;border-radius:20px;background:linear-gradient(120deg,var(--wash),#fff6df);overflow:hidden;animation:stage-in .25s ease-out}
+[data-game] .game-theme-art{display:block;width:auto;height:100%;max-width:100%;object-fit:contain;object-position:center;border-radius:12px;box-shadow:0 3px 12px #29433120}
+[data-game] .game-panel[data-age="10plus"] .game-theme{height:clamp(136px,36vw,185px)}
+[data-game] .expanded-stage{background:linear-gradient(145deg,#fffefa,var(--wash));border:1px solid #d6e5d7;color:var(--deep);min-height:110px;padding:14px 10px}
+[data-game] .expanded-stage .stage-art{width:clamp(102px,36vw,160px);height:auto;max-width:100%;max-height:160px;aspect-ratio:1;object-fit:contain;background:#fff}
+[data-game] .expanded-stage .stage-cue{color:var(--deep);font-size:clamp(19px,5vw,30px)}
+[data-game] .visual-card{border:1px solid #d6e5d7;box-shadow:0 3px 0 #d6e5d7;min-width:54px;padding:5px;max-width:100%}
+[data-game] .visual-card img{max-width:100%;object-fit:contain}
+[data-game] .answers:not(.railway)[data-count="4"]{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+[data-game] .answers:not(.railway).answers-text{grid-template-columns:1fr}
+[data-game] .answers:not(.railway).answers-text .answer{min-height:62px;padding:12px;text-align:center}
+[data-game] .memory-grid{gap:10px}
+[data-game] .memory-card{background:linear-gradient(160deg,#e1f3d9,#b5dfb2);border:2px solid #a4c99c;color:var(--deep);box-shadow:0 4px 0 #96bc94;border-radius:18px;min-height:100px;padding:8px 4px}
+[data-game] .memory-card.revealed{background:#fff;border-color:#d6e5d7;box-shadow:0 4px 0 #d6e5d7;color:#293d39}
+[data-game] .memory-card.matched{background:#e5f7df;border-color:#56ac6b;box-shadow:0 4px 0 #56ac6b;animation:reward .35s ease-out}
+[data-game] .memory-card .object-art{width:clamp(48px,19vw,84px);height:auto;max-width:100%;aspect-ratio:1;object-fit:contain;margin:0 auto 4px}
+[data-game] .token .object-art{width:50px;height:50px;max-width:100%;object-fit:contain;margin:auto}
+[data-game] .word-tray{border-color:#b1ccaa;background:var(--wash);box-shadow:inset 0 3px 0 #c4dcb633}
+[data-game] .word-tray .token{border-color:#b1ccaa;box-shadow:0 4px 0 #b1ccaa;color:var(--deep)}
+@media(min-width:570px){[data-game="sound-hunt"] .answers:not(.railway)[data-count="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:350px){[data-game] .game-theme{height:138px}[data-game] .memory-grid{gap:7px}}
+@media(prefers-reduced-motion:reduce){[data-game] .game-theme{animation:none}}

@@ -1,4 +1,4 @@
-/* Three small, native HTML games sharing original art and tactile controls. */
+/* Shared storybook visual system for all 42 native HTML5 games. */
 body[data-game]{--accent:#27835c;--deep:#17583f;--wash:#e4f6db;--scene-bg:#bce9c0;background:linear-gradient(180deg,var(--wash),#fff9ee 90%);min-height:100dvh;color:#293d39}
 body[data-game="sound-train"]{--accent:#287da8;--deep:#195371;--wash:#e1f4ff;--scene-bg:#c9ecff}
 body[data-game="phrase-builder"]{--accent:#a55b9b;--deep:#76396e;--wash:#f6e8fa;--scene-bg:#ffe8ce}
@@ -14,7 +14,7 @@ body[data-game="phrase-builder"]{--accent:#a55b9b;--deep:#76396e;--wash:#f6e8fa;
 [data-game] .game-progress{height:13px;margin:6px 0 17px;background:#e4e9e3;border:2px solid #e4e9e3}
 [data-game] .game-progress div{background:linear-gradient(90deg,var(--accent),#74c77f);box-shadow:inset 0 2px 0 #ffffff66}
 [data-game] .game-question{font-size:clamp(19px,4.7vw,24px);color:#293d39;margin:0 0 12px;line-height:1.26}
-.scene{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;isolation:isolate;overflow:hidden;border-radius:20px;min-height:136px;padding:13px;margin:0 0 13px;background:var(--scene-bg) center / cover no-repeat;box-shadow:inset 0 0 0 1px #ffffff90}
+.scene{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;isolation:isolate;overflow:hidden;border-radius:20px;min-height:136px;padding:13px;margin:0 0 13px;background:var(--scene-bg) center / contain no-repeat;box-shadow:inset 0 0 0 1px #ffffff90}
 .scene-sound-hunt{background-image:url('/game-assets/art/forest.jpg')}
 .scene-sound-train{background-image:url('/game-assets/art/railway.jpg')}
 .scene-phrase-builder{background-image:url('/game-assets/art/workshop.jpg')}
