@@ -12,8 +12,8 @@ export const onRequest: PagesFunction<Env> = async (context) => {
  const game = gameFromPath(path);
  if (!game) return denied();
 
- // Public browser demo: strictly the free game's exact HTML entrypoint, no session creation.
- const guestDemo = game.access === 'free' && path === `/games/${game.id}/index.html`
+ // Pages redirects index.html to the canonical directory URL. Allow both, never arbitrary assets.
+ const guestDemo = game.access === 'free' && (path === `/games/${game.id}/index.html` || path === `/games/${game.id}/`)
    && url.searchParams.get('demo') === '1' && (request.method === 'GET' || request.method === 'HEAD');
  try {
   if (!guestDemo) {
