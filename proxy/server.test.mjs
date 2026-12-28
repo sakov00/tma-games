@@ -23,9 +23,9 @@ async function fixture(t,enableAuth=false){
 }
 test('default pilot permits demo but blocks authenticated pages, API and payments',async t=>{
  const {url,calls}=await fixture(t);assert.equal((await fetch(url+'/_health')).status,200);
- for(const path of ['/demo/','/styles.css','/game-assets/art/a03.jpg','/games/sound-hunt/?demo=1'])assert.equal((await fetch(url+path)).status,200);
+ for(const path of ['/demo/','/styles.css','/game-assets/art/a03.jpg','/games/sound-hunt/?demo=1','/games/picture-match/?demo=1','/games/meaning-detective/?demo=1','/games/logic-chain/?demo=1'])assert.equal((await fetch(url+path)).status,200);
  for(const path of ['/games/sound-memory/?demo=1','/games/sound-hunt/','/api/auth','/api/subscribe','/api/webhook'])assert.equal((await fetch(url+path,{method:path.startsWith('/api/')?'POST':'GET'})).status,403);
- assert.equal(calls.length,4);
+ assert.equal(calls.length,7);
 });
 test('authentication mode preserves signed session, method, query and access denial; no payments',async t=>{
  const {url,calls}=await fixture(t,true);

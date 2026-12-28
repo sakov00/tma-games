@@ -3,7 +3,7 @@ import https from 'node:https';
 import { pathToFileURL } from 'node:url';
 
 const ORIGIN = 'https://tma-games.pages.dev';
-const FREE_GAME = /^\/games\/(sound-hunt|sound-train|phrase-builder)\/(?:index\.html)?$/;
+const FREE_GAME = /^\/games\/(sound-hunt|sound-train|phrase-builder|picture-match|meaning-detective|logic-chain)\/(?:index\.html)?$/;
 const AUTH_API = new Set(['/api/auth','/api/likes','/api/admin']);
 const STATIC = /^\/(?:styles\.css|app\.js|game-assets\/[a-zA-Z0-9._/-]+)$/;
 const GAME = /^\/games\/[a-z0-9-]+(?:\/[a-zA-Z0-9._/-]*)?$/;
