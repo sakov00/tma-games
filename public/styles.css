@@ -18,3 +18,6 @@
 /* One lightweight, game-specific illustration per catalog entry. */
 .game-art .catalog-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:none;border-radius:inherit;background:transparent;box-shadow:none;z-index:1}.game-art:has(.catalog-cover) .sound-art{display:none}.game-art:has(.catalog-cover) .access-tag{z-index:2;box-shadow:0 2px 6px #20352b20}
 .feedback-controls button[aria-pressed=true]{background:#e8f4e3;color:#315d3b;border-color:#accda6}.feedback-controls button[aria-pressed=false]{background:#f1f2ef;color:#565e59;border-color:#dfe4d8}.feedback-controls button:disabled{opacity:.55}
+
+/* Wide landscape art, consistent with the in-game banners. */
+.game-art:has(.catalog-cover){height:auto;aspect-ratio:3/1}.game-art .catalog-cover{object-fit:contain}.game-art:has(.catalog-cover) .access-tag{top:4px;left:4px;font-size:10px;padding:2px 6px}

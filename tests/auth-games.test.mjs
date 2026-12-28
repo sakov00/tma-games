@@ -75,3 +75,18 @@ test('42 games have the required free, paid and age distribution',()=>{assert.eq
 test('all 42 catalog entries have unique, lightweight thematic JPEG artwork',()=>{const c=createContext({});runInContext(read('public/game-assets/art.js'),c);const paths=games.map(g=>runInContext('speechGameArt.cover('+JSON.stringify(g.id)+')',c));assert.equal(new Set(paths).size,42);for(const path of paths){assert.ok(path.startsWith('/game-assets/'));const data=readFileSync(new URL('../public'+path,import.meta.url));assert.equal(data.readUInt16BE(0),0xffd8,path);assert.ok(data.length<300*1024,path);}assert.ok(paths.reduce((sum,p)=>sum+statSync(new URL('../public'+p,import.meta.url)).size,0)<2*1024*1024);});
 
 test('all 42 games use the same visual stylesheet and complete, uncropped thematic art',()=>{const css=read('public/game-assets/illustrated.css');const expanded=read('public/game-assets/expanded.css');assert.match(css,/background:var\(--scene-bg\) center \/ contain no-repeat/);assert.match(expanded,/\.game-theme-art\{[^}]*object-fit:contain/);for(const g of games){const html=read(`public/games/${g.id}/index.html`);assert.ok(html.includes(`<body data-game="${g.id}"`),g.id);assert.ok(html.indexOf('/game-assets/illustrated.css')>html.indexOf('/game-assets/game.css'),g.id);assert.ok(html.indexOf('/game-assets/expanded.css')>html.indexOf('/game-assets/illustrated.css'),g.id);const {nodes,context}=boot(config(g));if(['sound-hunt','sound-train','phrase-builder'].includes(g.id)){assert.ok(findClass(nodes.play,'scene'),g.id);}else{const theme=findClass(nodes.panel,'game-theme');assert.ok(theme,g.id);const image=theme.children[0];assert.equal(image.tag,'img');assert.equal(image.src,runInContext('speechGameArt.cover(cfg.id)',context),g.id);assert.equal(image.alt,'');}}});
+
+test('all thematic banners are panoramic and displayed at the full available width',()=>{
+ const c=createContext({});runInContext(read('public/game-assets/art.js'),c);
+ for(const g of games){
+  const path=runInContext('speechGameArt.cover('+JSON.stringify(g.id)+')',c);
+  const data=readFileSync(new URL('../public'+path,import.meta.url));let width=0,height=0;
+  for(let offset=2;offset+8<data.length;){
+   assert.equal(data[offset],255,path);const marker=data[offset+1];
+   if([0xc0,0xc1,0xc2].includes(marker)){height=data.readUInt16BE(offset+5);width=data.readUInt16BE(offset+7);break;}
+   if(marker===0xda||marker===0xd9)break;offset+=2+data.readUInt16BE(offset+2);
+  }
+  assert.ok(width>=500&&height>0&&Math.abs(width/height-3)<0.12,`${path}: ${width}×${height}`);
+ }
+ const css=read('public/game-assets/expanded.css');assert.match(css,/\.game-theme\{[^}]*width:100%;height:auto;aspect-ratio:3\/1/);assert.match(css,/\.game-theme-art\{[^}]*width:100%;height:auto;[^}]*object-fit:contain/);
+});
