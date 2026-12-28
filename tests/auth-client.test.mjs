@@ -4,10 +4,12 @@ import { test } from 'node:test';
 import { createContext, runInContext } from 'node:vm';
 const script=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
 const result={ok:true,tier:0,expiresAt:null,paymentsEnabled:false,plans:[{tier:1,title:'Старт',price:300},{tier:2,title:'Развитие',price:600},{tier:3,title:'Профи',price:1000}],games:[{id:'sound-hunt',name:'Охота',icon:'🔎',enabled:true,access:'free',level:1,sounds:['Р'],description:'Найди звук'},{id:'sound-memory',name:'Пары',icon:'🧠',enabled:true,access:'premium',level:3,sounds:['С','Ш'],description:'Найди пары'}]};
-function client(responses,initData='fake-test'){
+function client(responses,initData='fake-test',options={}){
  const calls=[];const element=()=>({textContent:'',value:'',hidden:false,style:{},dataset:{},children:[],replaceChildren(){this.children=[];},append(...items){this.children.push(...items);},setAttribute(){},addEventListener(){},scrollIntoView(){this.scrolled=true;}});
  const nodes=Object.fromEntries(['retry','notice','status','filters','search','count','free-games','premium-games','parents','plans','preview','preview-levels','profile','account-id','account-role','admin-panel','admin-refresh','admin-stats','sort','account-name','account-avatar','account-handle','account-subscription','account-expiry','account-access'].map(id=>[id,element()]));
- const context=createContext({window:{Telegram:{WebApp:{initData,ready(){},expand(){},openInvoice(){throw Error('Real invoice forbidden');}}}},document:{getElementById:id=>nodes[id],createElement:element},location:{href:'',hostname:'example.invalid'},AbortController,fetch:async path=>{calls.push(path);assert.equal(path,'/api/auth');const item=responses.shift();assert.ok(item,'unexpected request');return new Response(JSON.stringify(item.body),{status:item.status});},setTimeout:(fn,ms)=>{if(ms<8000)queueMicrotask(fn);return 1;},clearTimeout(){},setInterval(){}});
+ const webApp={initData,ready(){},expand(){},openInvoice(){throw Error('Real invoice forbidden');}};
+ const window=options.lateSdk?{}:{Telegram:{WebApp:webApp}};
+ const context=createContext({window,document:{getElementById:id=>nodes[id],createElement:element},location:{href:'',hostname:'example.invalid'},AbortController,fetch:async path=>{calls.push(path);assert.equal(path,'/api/auth');if(options.hang)return new Promise(()=>{});const item=responses.shift();assert.ok(item,'unexpected request');return new Response(JSON.stringify(item.body),{status:item.status});},setTimeout:(fn,ms)=>{if(ms<6000||options.hang)queueMicrotask(()=>{if(options.lateSdk)window.Telegram={WebApp:webApp};fn();});return 1;},clearTimeout(){},setInterval(){}});
  runInContext(script,context);return {calls,nodes,context,auth:()=>runInContext('auth()',context)};
 }
 const play=c=>c.nodes['free-games'].children[0].children[4];
@@ -23,8 +25,10 @@ test('401 does not retry automatically; a manual retry recovers',async()=>{
  c.nodes.retry.onclick();await c.auth();assert.equal(c.nodes.retry.hidden,true);assert.equal(play(c).disabled,false);
 });
 test('outside Telegram no empty credential is transmitted',async()=>{
- const c=client([],'');await assert.rejects(c.auth(),/Telegram-бота/);assert.equal(c.calls.length,0);assert.equal(c.nodes.retry.hidden,false);
+ const c=client([],'');await assert.rejects(c.auth(),/Telegram-бота/);assert.equal(c.calls.length,0);assert.equal(c.nodes.retry.hidden,false);assert.match(c.nodes['free-games'].children[0].textContent,/Каталог недоступен/);
 });
+test('Telegram bridge arriving after app startup is detected',async()=>{const c=client([{status:200,body:result}],'fake-test',{lateSdk:true});assert.equal(await c.auth(),0);assert.equal(c.calls.length,1);assert.equal(play(c).disabled,false);});
+test('stalled authentication request times out even if fetch ignores abort',async()=>{const c=client([],'fake-test',{hang:true});await assert.rejects(c.auth(),/Auth timeout/);assert.equal(c.calls.length,3);assert.equal(c.nodes.retry.hidden,false);assert.match(c.nodes.status.textContent,/Нет связи/);assert.match(c.nodes['free-games'].children[0].textContent,/Каталог недоступен/);});
 test('tier 3 unlocks the premium card; sound filters work',async()=>{
  const c=client([{status:200,body:{...result,tier:3,expiresAt:Math.floor(Date.now()/1000)+3600}}]);await c.auth();
  assert.equal(c.nodes['premium-games'].children[0].children[4].textContent,'Играть');

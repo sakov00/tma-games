@@ -33,7 +33,7 @@ const server=http.createServer(async(req,res)=>{
   const file=resolve(root,'.'+(pathname.endsWith('/')?pathname+'index.html':pathname));
   if(!file.startsWith(root+sep))return reply(res,403,{error:'Forbidden'});
   let contents=await readFile(file);
-  if(file===resolve(root,'index.html'))contents=Buffer.from(contents.toString('utf8').replace('<script src="https://telegram.org/js/telegram-web-app.js"></script>',''));
+  if(file===resolve(root,'index.html'))contents=Buffer.from(contents.toString('utf8').replace('<script async src="https://telegram.org/js/telegram-web-app.js"></script>',''));
   res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(req.method==='HEAD'?undefined:contents);
  }catch{reply(res,404,{error:'Not found'});}
 });
