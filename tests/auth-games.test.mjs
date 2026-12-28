@@ -4,7 +4,7 @@ import {readFileSync,statSync,readdirSync} from 'node:fs';
 import {createContext,runInContext} from 'node:vm';
 import {games} from '../functions/utils/games.ts';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-const runtime=read('public/game-assets/dictionary.js')+'\n'+read('public/game-assets/art.js')+'\n'+read('public/game-assets/game.js');
+const runtime=read('public/game-assets/dictionary.js')+'\n'+read('public/game-assets/art.js')+'\n'+read('public/game-assets/extra-exercises.js')+'\n'+read('public/game-assets/game.js');
 function node(tag='div',text=''){
  let own=text;const n={tag,className:'',children:[],style:{},disabled:false,attributes:{},append(...nodes){this.children.push(...nodes);},replaceChildren(...nodes){own='';this.children=[...nodes];},setAttribute(key,value){this.attributes[key]=value;},focus(){},click(){if(!this.disabled)this.onclick?.();}};
  Object.defineProperty(n,'textContent',{get(){return own+this.children.map(n=>n.textContent).join('');},set(x){own=String(x);this.children=[];}});
@@ -51,10 +51,10 @@ for(const g of games)test('complete '+g.id,()=>{
  }
  assert.ok(findClass(root,'finish'));assert.equal(nodes.bar.style.width,'100%');findClass(root,'restart').click();assert.ok(!findClass(root,'finish'));
  const artFiles=readdirSync(new URL('../public/game-assets/art/',import.meta.url)).map(name=>'public/game-assets/art/'+name);
- const size=['public/games/'+g.id+'/index.html','public/game-assets/game.js','public/game-assets/dictionary.js','public/game-assets/game.css','public/styles.css',...(g.access==='free'?['public/game-assets/art.js','public/game-assets/illustrated.css',...artFiles]:[])].reduce((n,p)=>n+statSync(new URL('../'+p,import.meta.url)).size,0);assert.ok(size<5*1024*1024);
+ const size=['public/games/'+g.id+'/index.html','public/game-assets/game.js','public/game-assets/dictionary.js','public/game-assets/game.css','public/styles.css','public/game-assets/art.js','public/game-assets/illustrated.css','public/game-assets/expanded.css','public/game-assets/extra-exercises.js','public/game-assets/feedback.js',...artFiles].reduce((n,p)=>n+statSync(new URL('../'+p,import.meta.url)).size,0);assert.ok(size<5*1024*1024);
 });
 
-test('generated sessions vary across seeds and have valid unique answers',()=>{const c=createContext({});runInContext(read('public/game-assets/dictionary.js'),c);const make=runInContext('makeExercise',c);const seed=n=>()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296;};for(const g of games){const cfg=config(g);for(const target of [undefined,...g.sounds]){const data={...cfg,...(target?{target}:{})};const a=make(data,seed(1)),b=make(data,seed(987654));assert.notEqual(JSON.stringify(a),JSON.stringify(b),g.id);if(a.rounds){assert.ok(a.rounds.length>=4,g.id);for(const q of a.rounds){if(q.options){assert.ok(q.correct>=0&&q.correct<q.options.length);assert.equal(new Set(q.options.map(x=>typeof x==='string'?x:x.text)).size,q.options.length);}}}else assert.ok(a.pairs.length>=4);}}});
+test('generated sessions vary across seeds and have valid unique answers',()=>{const c=createContext({});runInContext(read('public/game-assets/dictionary.js')+'\n'+read('public/game-assets/extra-exercises.js'),c);const make=runInContext('makeExercise',c);const seed=n=>()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296;};for(const g of games){const cfg=config(g);for(const target of [undefined,...g.sounds]){const data={...cfg,...(target?{target}:{})};const a=make(data,seed(1)),b=make(data,seed(987654));assert.notEqual(JSON.stringify(a),JSON.stringify(b),g.id);if(a.rounds){assert.ok(a.rounds.length>=4,g.id);for(const q of a.rounds){if(q.options){assert.ok(q.correct>=0&&q.correct<q.options.length);assert.equal(new Set(q.options.map(x=>typeof x==='string'?x:x.text)).size,q.options.length);}}}else assert.ok(a.pairs.length>=4);}}});
 
 test('expanded vocabulary contains at least ten times the initial 115 unique Russian words',()=>{const c=createContext({});runInContext(read('public/game-assets/dictionary.js'),c);const words=runInContext('exerciseWords.map(x=>x.word)',c);assert.ok(words.length>=1150);assert.equal(new Set(words).size,words.length);assert.ok(words.every(x=>/^[а-яё]+$/u.test(x)));});
 
@@ -69,3 +69,7 @@ test('illustrated cards exist and every target generates distinct playable tasks
   nodes['word-mode'].click();assert.equal(runInContext('cfg.pictureWords',context),undefined);assert.equal(nodes['word-mode'].textContent,'Все слова');nodes['word-mode'].click();assert.equal(runInContext('cfg.pictureWords.length',context),52);
  }
 });
+
+test('42 games have the required free, paid and age distribution',()=>{assert.equal(games.length,42);assert.equal(new Set(games.map(g=>g.id)).size,42);for(const age of ['under10','10plus']){assert.equal(games.filter(g=>g.access==='free'&&g.age===age).length,3);for(const level of [1,2,3])assert.equal(games.filter(g=>g.access==='premium'&&g.age===age&&g.level===level).length,6);}for(const level of [1,2,3])assert.equal(games.filter(g=>g.access==='free'&&g.level===level).length,2);const art=read('public/game-assets/art.js');const c=createContext({});runInContext(art,c);for(const g of games){assert.ok(runInContext('speechGameArt.source('+JSON.stringify(g.cover)+')',c),g.id);const cfg=config(g);assert.equal(cfg.age,g.age);assert.equal(cfg.cover,g.cover);}});
+
+test('all 42 catalog entries have unique, lightweight thematic JPEG artwork',()=>{const c=createContext({});runInContext(read('public/game-assets/art.js'),c);const paths=games.map(g=>runInContext('speechGameArt.cover('+JSON.stringify(g.id)+')',c));assert.equal(new Set(paths).size,42);for(const path of paths){assert.ok(path.startsWith('/game-assets/'));const data=readFileSync(new URL('../public'+path,import.meta.url));assert.equal(data.readUInt16BE(0),0xffd8,path);assert.ok(data.length<300*1024,path);}assert.ok(paths.reduce((sum,p)=>sum+statSync(new URL('../public'+p,import.meta.url)).size,0)<2*1024*1024);});

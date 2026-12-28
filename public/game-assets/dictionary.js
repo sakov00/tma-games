@@ -45,6 +45,7 @@ const exerciseLetters = ['Р','Л','С','Ш','З','Ж','Ч','Ц','М','К','Т',
 
 function exerciseShuffle(items,random=Math.random){const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function makeExercise(cfg,random=Math.random){
+ if(cfg.mechanic)return makeExtraExercise(cfg,random);
  const choose=(a,n)=>exerciseShuffle(a,random).slice(0,n);
  const rand=a=>choose(a,1)[0];
  const size=5+Math.floor(random()*4);

@@ -130,9 +130,9 @@ test('Premium still requires an active server-side subscription for every reques
  db.close();
 });
 
-test('public browser demo opens only the three free HTML entrypoints, never premium or arbitrary files', async () => {
+test('public browser demo opens only the six free HTML entrypoints, never premium or arbitrary files', async () => {
  const { db, env } = fixture();
- for(const id of ['sound-hunt','sound-train','phrase-builder']) for(const entry of ['index.html','']) assert.equal((await getGame(env, `/games/${id}/${entry}?demo=1`)).status,200);
+ for(const id of ['sound-hunt','sound-train','phrase-builder','picture-match','meaning-detective','logic-chain']) for(const entry of ['index.html','']) assert.equal((await getGame(env, `/games/${id}/${entry}?demo=1`)).status,200);
  assert.equal((await getGame(env,'/games/sound-memory/?demo=1')).status,403);
  assert.equal((await getGame(env,'/games/sound-hunt/')).status,403);
  for(const path of ['/games/sound-hunt/index.html','/games/sound-hunt/game.js?demo=1','/games/sound-hunt/index.html?demo=0','/games/sound-memory/index.html?demo=1','/games/unknown/index.html?demo=1','/games/sound-hunt/%2f..%2fsound-memory/index.html?demo=1']) assert.equal((await getGame(env,path)).status,403);
@@ -230,4 +230,4 @@ test('one like per account and game, safe retry, unlike is not dislike',async()=
  const own=(await (await post(env,initData(b))).json()).games.find(g=>g.id===gameId);assert.equal(own.liked,true);assert.equal(own.likes,1);
  const stranger=(await (await post(env,initData(a))).json()).games.find(g=>g.id===gameId);assert.equal(stranger.liked,false);db.close();});
 
-test('new Telegram accounts receive an isolated signed profile and exactly the free games without a subscription',async()=>{const {db,env}=fixture();env.DEMO_FULL_ACCESS='false';for(const id of [101001,101002,101003,101004,101005]){const r=await post(env,initData(id));assert.equal(r.status,200);const body=await r.json();assert.equal(body.ownTelegramId,String(id));assert.equal(body.profile.firstName,'Test');assert.equal(body.tier,0);assert.equal(body.isAdmin,false);assert.equal(body.games.filter(g=>g.access==='free'&&g.enabled).length,3);for(const g of body.games){assert.equal((await getGame(env,'/games/'+g.id+'/index.html',cookieFrom(r))).status,g.access==='free'?200:403);}}assert.equal(db.prepare('SELECT COUNT(*) AS n FROM users').get().n,5);db.close();});
+test('new Telegram accounts receive an isolated signed profile and exactly the free games without a subscription',async()=>{const {db,env}=fixture();env.DEMO_FULL_ACCESS='false';for(const id of [101001,101002,101003,101004,101005]){const r=await post(env,initData(id));assert.equal(r.status,200);const body=await r.json();assert.equal(body.ownTelegramId,String(id));assert.equal(body.profile.firstName,'Test');assert.equal(body.tier,0);assert.equal(body.isAdmin,false);assert.equal(body.games.filter(g=>g.access==='free'&&g.enabled).length,6);for(const g of body.games){assert.equal((await getGame(env,'/games/'+g.id+'/index.html',cookieFrom(r))).status,g.access==='free'?200:403);}}assert.equal(db.prepare('SELECT COUNT(*) AS n FROM users').get().n,5);db.close();});
