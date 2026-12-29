@@ -1,5 +1,5 @@
 let tg=null;
-function syncTelegram(){const next=window.Telegram?.WebApp;if(next&&next!==tg){tg=next;try{tg.ready();}catch{}try{tg.expand();}catch{}}return tg;}
+function syncTelegram(){const next=window.Telegram?.WebApp;if(next&&next!==tg){tg=next;try{tg.ready();}catch{}try{if(tg.isFullscreen)tg.exitFullscreen();tg.expand();}catch{}}return tg;}
 syncTelegram();
 const $=id=>document.getElementById(id);
 const local=['127.0.0.1','localhost'].includes(location.hostname);
@@ -10,6 +10,35 @@ const views = ['catalog','workspace','profile','parents'];
 let page = 1;
 let view = 'catalog';
 let workspacePromise, workspaceCatalog, artPromise, feedbackPromise;
+const catalogStateKey = 'logo-catalog-v1';
+function restoreCatalogState() {
+ try {
+  const saved=JSON.parse(window.sessionStorage.getItem(catalogStateKey));
+  if (!saved) return;
+  if (Number.isSafeInteger(saved.page)&&saved.page>0) page=saved.page;
+  filter=saved.filter||filter;
+  ageFilter=saved.ageFilter||ageFilter;
+  directionFilter=saved.directionFilter||directionFilter;
+  tierFilter=saved.tierFilter||tierFilter;
+  $('search').value=saved.search||'';
+  const filters=document.querySelector?.('.catalog-filters');
+  if (filters) filters.open=saved.filtersOpen===true;
+  for (const id of ['sort','access-filter']) {
+   const select=$(id);
+   if (select&&Array.from(select.options).some(option=>option.value===saved[id])) select.value=saved[id];
+  }
+ } catch {}
+}
+function saveCatalogState() {
+ try {
+  window.sessionStorage.setItem(catalogStateKey,JSON.stringify({
+   page,filter,ageFilter,directionFilter,tierFilter,search:$('search').value,
+   sort:$('sort').value,'access-filter':$('access-filter')?.value,
+   filtersOpen:document.querySelector?.('.catalog-filters')?.open
+  }));
+ } catch {}
+}
+restoreCatalogState();
 const canPlay = g => g.access === 'free' || demoFullAccess || isAdmin || tier >= g.level;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;}
@@ -33,6 +62,7 @@ function card(game) {
   image.decoding='async';
   image.width=600;
   image.height=200;
+  image.onerror=()=>image.remove();
   image.src=cover;
   art.append(image);
  }
@@ -133,7 +163,7 @@ function renderView() {
  }
  if (view==='catalog') {
   if (!artPromise && typeof speechGameArt==='undefined' && document.head) {
-   artPromise=loadScript('/game-assets/art.js?v=missions1').then(()=>{
+   artPromise=loadScript('/game-assets/art.js?v=play2').then(()=>{
     if (ready) renderCatalog();
    }).catch(()=>{artPromise=null;});
   }
@@ -190,7 +220,10 @@ function renderCatalog() {
  if($('sort').value==='popular')list.sort((a,b)=>(b.likes||0)-(a.likes||0));
  else list.sort((a,b)=>Number(b.access==='free')-Number(a.access==='free'));
  const maxPage=Math.max(1,Math.ceil(list.length/pageSize));
- page=Math.min(page,maxPage);
+ if (ready) {
+  page=Math.min(page,maxPage);
+  saveCatalogState();
+ }
  const start=(page-1)*pageSize;
  $('count').textContent=ready?(list.length ? (start+1)+'–'+Math.min(start+pageSize,list.length)+' из '+list.length : 'Ничего не найдено'):'';
  const active=[ageFilter,directionFilter,tierFilter].filter(v=>v!=='all').length+Number(filter!=='Все');
@@ -267,6 +300,9 @@ $('admin-refresh').onclick=async()=>{if(!isAdmin)return;$('admin-stats').textCon
 $('sort').addEventListener('change',resetCatalogPage);
 $('search').addEventListener('input',resetCatalogPage);
 $('access-filter')?.addEventListener('change',resetCatalogPage);
+document.querySelector?.('.catalog-filters')?.addEventListener('toggle',()=>{
+ if (ready) saveCatalogState();
+});
 $('reset-filters')?.addEventListener('click',()=>{
  filter='Все';
  ageFilter=directionFilter=tierFilter='all';
@@ -280,6 +316,11 @@ $('workspace-retry')?.addEventListener('click',()=>{
 });
 $('retry').onclick=()=>auth().catch(()=>{});
 window.addEventListener?.('hashchange',()=>syncView(true));
+window.addEventListener?.('pageshow',event=>{
+ if (!event.persisted) return;
+ const app=syncTelegram();
+ try { if (app?.isFullscreen) app.exitFullscreen(); } catch {}
+});
 syncView();
 window.logoClubStarted=true;
 auth().catch(()=>{});

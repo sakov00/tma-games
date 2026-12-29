@@ -38,7 +38,12 @@ function makeExtraExercise(cfg,random=Math.random){
  case 'doctor-story':{const stories=[['У зайца испачкались лапы. Чем их вымыть?','вода','шарф','книга'],['Лиса хочет рисовать. Что ей дать?','карандаш','ложка','поезд'],['Медвежонок хочет пить. Что взять?','чашка','шапка','мяч'],['Кукла замёрзла на прогулке. Что надеть?','шарф','тарелка','карандаш'],['Сова хочет читать. Что ей дать?','книга','морковь','носок'],['Котёнок идёт под дождём. Что пригодится?','зонт','чашка','яблоко'],['Ёжик собирает игрушки. Куда положить их?','коробка','ложка','облако'],['Лиса хочет расчесать шерсть. Что выбрать?','расчёска','книга','мяч']];rounds=rows(stories,([prompt,a,...others])=>question(prompt,'',a,others));break;}
  case 'preposition':{const examples=[['Мяч лежит сверху на столешнице. Мяч лежит ___ столе.','на','под','за'],['Книга лежит внутри рюкзака. Книга лежит ___ рюкзаке.','в','на','над'],['Кот спрятался внизу под стулом. Кот сидит ___ стулом.','под','на','над'],['Две чашки стоят по бокам от ложки. Ложка лежит ___ чашками.','между','над','под'],['Мяч находится позади шкафа. Мяч ___ шкафом.','за','перед','на'],['Кукла стоит рядом со стулом. Кукла стоит ___ стула.','около','в','под'],['Лампа висит выше стола. Лампа висит ___ столом.','над','под','за']];rounds=rows(examples,([prompt,a,...others])=>question(prompt,'',a,others));break;}
  case 'sentence-build':{const subjects=['Маша','Петя','Лена','Саша','Ира','Коля'],actions=[['рисует','картину'],['читает','книгу'],['несёт','рюкзак'],['поливает','цветы'],['собирает','листья'],['моет','чашку'],['кормит','рыбок']];rounds=repeat(()=>{const words=[pick(subjects),...pick(actions)];return {prompt:'Составь предложение по образцу',cue:words.join(' '),words};});break;}
- case 'picture':rounds=rows(pics,x=>question('Как называется предмет на картинке?','',item(x),pics.map(item),{cueArt:x.word,hideOptionArt:true}));break;
+ case 'picture':{
+  const terms=typeof speechGameArt==='undefined'?[]:speechGameArt.terms.filter(word=>!pictureNames.has(word));
+  const pool=[...pics,...terms.map(word=>({word}))];
+  rounds=rows(pool,x=>question('Что изображено на картинке?','',item(x),pool.map(item),{cueArt:x.word,hideOptionArt:true}));
+  break;
+ }
  case 'definition':rounds=pairRounds(definitions,'Какое слово описано?');break;
  case 'logic':rounds=repeat(()=>{const a=1+Math.floor(random()*9),step=1+Math.floor(random()*5);return {prompt:'Какое число следующее?',cue:[a,a+step,a+2*step,'?'].join('  ·  '),...nums(a+3*step)};});break;
  case 'color':{const colors=[['красный','🔴'],['синий','🔵'],['зелёный','🟢'],['жёлтый','🟡'],['фиолетовый','🟣'],['оранжевый','🟠']];rounds=repeat(()=>{const [name,icon]=pick(colors);return {prompt:'Какого цвета шар?',cue:icon,...opts(name,colors.map(x=>x[0]))};});break;}

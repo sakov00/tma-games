@@ -57,6 +57,20 @@
 .mission-grid .mission-tile { min-width: 0; padding: 0; }
 .mission-pairs { grid-template-columns: repeat(2, minmax(0,1fr)); }
 .mission-pairs .mission-tile { font-size: 16px; }
+.mission-cue-art, .mission-pair-art {
+  display: block;
+  width: min(96px, 100%);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  object-position: center;
+  border-radius: 12px;
+  margin: 0 auto 6px;
+}
+.mission-pair-art { width: min(61px, 100%); }
+.mission-pairs-illustrated .mission-tile { min-height: 100px; }
+.mission-cue-concealed { visibility: hidden; }
+[data-game] .mission img[hidden] { display: none; }
 .mission-status { margin: 10px 0 0; text-align: center; font-weight: 650; }
 .mission-won { background: #cef5d8; }
 @media (prefers-reduced-motion:no-preference) {

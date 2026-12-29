@@ -10,7 +10,6 @@ function playMission(q, complete) {
  const board = e('div', 'mission-board');
  const tools = e('div', 'mission-controls');
  root.append(area);
- area.append(goal, board, tools, message);
  let done = false;
  function win() {
   if (done) return;
@@ -39,6 +38,12 @@ function playMission(q, complete) {
  const extra = alphabet.filter(letter => !answer.includes(letter));
  const letters = Array.from(answer);
  const hiddenCue = answer !== cue;
+ let clue;
+ if (type !== 'pairs' && !q.route && cfg.settings?.mode !== 'text') {
+  clue = picture(cue, 'mission-cue-art');
+  if (clue) area.append(clue);
+ }
+ area.append(goal, board, tools, message);
  goal.textContent = hiddenCue ? cue + ' → ' + '·'.repeat(answer.length) : answer;
  if (type !== 'pairs' && cfg.settings?.hints !== false && 'speechSynthesis' in window) {
   control('Слушать', () => say(answer.toLowerCase()));
@@ -57,11 +62,15 @@ function playMission(q, complete) {
   let found = 0;
   let waiting = false;
   board.classList.add('mission-pairs');
+  if (cfg.settings?.mode !== 'text' && deck.some(card => artwork?.source(card.text))) {
+   board.classList.add('mission-pairs-illustrated');
+  }
   goal.textContent = 'Пары 0 / ' + count;
   for (const card of deck) {
    tile('?', b => {
     if (waiting || first?.b === b) return;
-    b.textContent = card.text;
+    const art = cfg.settings?.mode !== 'text' && picture(card.text, 'mission-pair-art');
+    b.replaceChildren(...(art ? [art] : []), e('span', '', card.text));
     if (!first) { first = {b, card}; return; }
     const previous = first;
     first = null;
@@ -165,11 +174,13 @@ function playMission(q, complete) {
   board.hidden = true;
   const hide = control('Запомнил', () => {
    goal.textContent = 'Вспомни слово';
+   clue?.classList.add('mission-cue-concealed');
    hide.hidden = true;
    board.hidden = false;
   });
   if (cfg.settings?.hints !== false) control('Вспомнить', () => {
    goal.textContent = answer;
+   clue?.classList.remove('mission-cue-concealed');
    board.hidden = true;
    hide.hidden = false;
   });

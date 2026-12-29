@@ -12,26 +12,30 @@ test('each game has a distinct title and description, with cumulative access by 
   assert.equal(games.filter(game=>game.access==='free'||game.level<=tier).length,count);
  }
 });
-const runtime=read('public/game-assets/missions.js')+'\n'+read('public/game-assets/dictionary.js')+'\n'+read('public/game-assets/art.js')+'\n'+read('public/game-assets/extra-exercises.js')+'\n'+read('public/game-assets/game.js');
+const runtime=['missions','dictionary','art','extra-exercises','activities','game'].map(name=>read('public/game-assets/'+name+'.js')).join('\n');
 function node(tag='div',text=''){
  let own=text;const n={tag,className:'',children:[],style:{},disabled:false,attributes:{},append(...nodes){this.children.push(...nodes);},replaceChildren(...nodes){own='';this.children=[...nodes];},setAttribute(key,value){this.attributes[key]=value;},focus(){},click(){if(!this.disabled)this.onclick?.();}};
+ n.addEventListener=()=>{};
+ n.style.setProperty=(key,value)=>{n.style[key]=value;};
+ Object.defineProperty(n,'firstElementChild',{get(){return this.children[0];}});
  Object.defineProperty(n,'textContent',{get(){return own+this.children.map(n=>n.textContent).join('');},set(x){own=String(x);this.children=[];}});
  Object.defineProperty(n,'lastChild',{get(){return this.children.at(-1);}});
- n.classList={add(c){n.className+=' '+c;},remove(c){n.className=n.className.split(' ').filter(x=>x!==c).join('');},contains(c){return n.className.split(' ').includes(c);}};
+ n.classList={add(c){n.className+=' '+c;},remove(c){n.className=n.className.split(' ').filter(x=>x!==c).join('');},contains(c){return n.className.split(' ').includes(c);},toggle(c,on){if(on&&!this.contains(c))this.add(c);else if(!on)this.remove(c);}};
  return n;
 }
 function boot(cfg){
  const nodes=Object.fromEntries(['game-data','play','title','stars','counter','bar','word-mode','panel'].map(id=>[id,node()]));nodes.panel.prepend=(...items)=>nodes.panel.children.unshift(...items);
  nodes['game-data'].textContent=JSON.stringify(cfg);
  const find=(r,id)=>r.id===id?r:r.children.map(x=>find(x,id)).find(Boolean);
- const context=createContext({document:{getElementById:id=>nodes[id]||find(nodes.play,id),querySelector:selector=>selector==='.game-panel'?nodes.panel:null,createElement:tag=>node(tag),createTextNode:text=>node('#text',text)},window:{},setTimeout:fn=>{fn();return 1;},clearTimeout(){}});
+ let frame,time=0;
+ const context=createContext({document:{getElementById:id=>nodes[id]||find(nodes.play,id),querySelector:selector=>selector==='.game-panel'?nodes.panel:null,createElement:tag=>node(tag),createTextNode:text=>node('#text',text)},window:{},setTimeout:fn=>{fn();return 1;},clearTimeout(){},requestAnimationFrame:fn=>{frame=fn;return 1;},cancelAnimationFrame(){frame=null;}});
  runInContext('Math.random=()=>0.5',context);runInContext(runtime,context);
- return {nodes,context};
+ return {nodes,context,stepFrame(){frame?.(time+=50);}};
 }
 const findClass=(r,cls)=>r.classList.contains(cls)?r:r.children.map(x=>findClass(x,cls)).find(Boolean);
 function config(game){const html=read('public/games/'+game.id+'/index.html');return JSON.parse(html.match(/<script type="application\/json" id="game-data">([\s\S]*?)<\/script>/)[1]);}
 for(const g of games)test('complete '+g.id,()=>{
- const cfg=config(g);assert.equal(cfg.level,g.level);const {nodes,context}=boot(cfg);
+ const cfg=config(g);assert.equal(cfg.level,g.level);const {nodes,context,stepFrame}=boot(cfg);
  const root=nodes.play;assert.equal(nodes.title.textContent,g.name);
  if(cfg.mode==='memory'){
   const grid=findClass(root,'memory-grid');const cards=grid.children;let attempts=0;
@@ -51,10 +55,7 @@ for(const g of games)test('complete '+g.id,()=>{
    }else if(cfg.mode==='phrase'){
     for(const word of q.words){const tokens=findClass(root,'tokens');tokens.children.find(b=>b.textContent===word&&!b.disabled).click();}
    }else{
-    const options=findClass(root,'answers').children.map(group=>group.children[0]);
-    const right=typeof q.options[q.correct]==='string'?q.options[q.correct]:q.options[q.correct].text;
-    const wrong=options.find(b=>!b.textContent.endsWith(right));wrong.click();assert.match(findClass(root,'game-feedback').textContent,/ещё/);
-    options.find(b=>b.textContent.endsWith(right)).click();
+    solveActivity(root,q,stepFrame);
    }
    if(cfg.route){
     findClass(root,'next').click();
@@ -67,6 +68,48 @@ for(const g of games)test('complete '+g.id,()=>{
  const artFiles=readdirSync(new URL('../public/game-assets/art/',import.meta.url)).map(name=>'public/game-assets/art/'+name);
  const size=['public/games/'+g.id+'/index.html','public/game-assets/game.js','public/game-assets/dictionary.js','public/game-assets/game.css','public/styles.css','public/game-assets/art.js','public/game-assets/illustrated.css','public/game-assets/expanded.css','public/game-assets/extra-exercises.js','public/game-assets/feedback.js',...artFiles].reduce((n,p)=>n+statSync(new URL('../'+p,import.meta.url)).size,0);assert.ok(size<5*1024*1024);
 });
+
+function solveActivity(root,q,stepFrame){
+ const expected=q.options[q.correct];
+ const answer=typeof expected==='string'?expected:expected.text;
+ const activity=findClass(root,'activity');
+ assert.ok(activity);
+ if(activity.classList.contains('activity-sort')){
+  const cards=findClass(root,'cargo-deck').children;
+  const [yes,no]=findClass(root,'cargo-bins').children;
+  const correct=cards.find(card=>card.textContent===answer);
+  correct.click();
+  no.click();
+  assert.match(findClass(root,'activity-status').textContent,/ещё/);
+  yes.click();
+  for(const card of cards.filter(card=>!card.disabled)){card.click();no.click();}
+ }else if(activity.classList.contains('activity-catch')){
+  const [pause,grab]=findClass(activity,'catch-controls').children;
+  pause.click();
+  grab.click();
+  assert.match(findClass(root,'activity-status').textContent,/ещё/);
+  const target=findClass(activity,'catch-object');
+  const lane=findClass(activity,'catch-lane');
+  for(let i=0;i<2000&&!grab.disabled;i++){
+   stepFrame();
+   if(target.textContent===answer&&lane.classList.contains('catch-ready'))grab.click();
+  }
+  assert.equal(grab.disabled,true);
+ }else{
+  const stations=findClass(activity,'drive-stations').children;
+  const destination=stations.findIndex(item=>item.textContent===answer);
+  assert.ok(destination>=0);
+  const [left,up,down,right]=findClass(activity,'drive-controls').children;
+  const load=activity.children.find(child=>child.textContent==='Забрать груз');
+  down.click();down.click();
+  if(destination!==0){load.click();assert.match(findClass(root,'activity-status').textContent,/ещё/);}
+  for(let i=0;i<destination;i++)right.click();
+  load.click();
+  for(let i=0;i<destination;i++)left.click();
+  up.click();up.click();
+  assert.equal(up.disabled,true);
+ }
+}
 
 test('generated sessions vary across seeds and have valid unique answers',()=>{const c=createContext({});runInContext(read('public/game-assets/dictionary.js')+'\n'+read('public/game-assets/extra-exercises.js'),c);const make=runInContext('makeExercise',c);const seed=n=>()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296;};for(const g of games){const cfg=config(g);for(const target of [undefined,...g.sounds]){const data={...cfg,...(target?{target}:{})};const a=make(data,seed(1)),b=make(data,seed(987654));assert.notEqual(JSON.stringify(a),JSON.stringify(b),g.id);if(a.rounds){assert.ok(a.rounds.length>=4,g.id);for(const q of a.rounds){if(q.options){assert.ok(q.correct>=0&&q.correct<q.options.length);assert.equal(new Set(q.options.map(x=>typeof x==='string'?x:x.text)).size,q.options.length);}}}else assert.ok(a.pairs.length>=4);}}});
 
@@ -91,8 +134,16 @@ test('configured target, position, picture source and count are respected by col
 
 test('illustrated cards exist and every target generates distinct playable tasks',()=>{
  const c=createContext({});runInContext(read('public/game-assets/dictionary.js')+'\n'+read('public/game-assets/art.js'),c);
- const art=runInContext('speechGameArt.words.map(w=>[w,speechGameArt.source(w)])',c);assert.ok(art.length>=500);
- for(const [word,path] of art){assert.equal(readFileSync(new URL('../public'+path,import.meta.url)).readUInt16BE(0),0xffd8,word);assert.ok(runInContext('exerciseWords.some(x=>x.word==='+JSON.stringify(word)+')',c));}
+ const art=runInContext('speechGameArt.words.map(w=>[w,speechGameArt.source(w)])',c);
+ const terms=runInContext('speechGameArt.terms.map(w=>[w,speechGameArt.source(w)])',c);
+ assert.equal(new Set(terms.map(([,path])=>path)).size,1000);
+ for(const [word,path] of terms){
+  const data=readFileSync(new URL('../public'+path,import.meta.url));
+  if(path.endsWith('.svg'))assert.match(data.toString('utf8'),/^<svg\b/,word);
+  else assert.equal(data.readUInt16BE(0),0xffd8,word);
+ }
+ const dictionary=runInContext('new Set(exerciseWords.map(x=>x.word))',c);
+ for(const [word] of art)assert.ok(dictionary.has(word),word);
  for(const id of ['sound-hunt','sound-train'])for(const target of ['Р','Л','С','Ш','З','Ж','Ч','Ц']){
   const {nodes,context}=boot({...config(games.find(g=>g.id===id)),target});
   const tasks=runInContext('rounds',context);assert.ok(tasks.length>=4,id+target);

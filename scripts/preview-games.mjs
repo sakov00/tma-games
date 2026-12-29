@@ -17,7 +17,7 @@ const {handleWorkspace}=await import('data:text/javascript;base64,'+Buffer.from(
 const sqlite=new DatabaseSync(':memory:');sqlite.exec(await readFile(new URL('../schema.sql',import.meta.url),'utf8'));sqlite.exec('INSERT INTO users VALUES (1,0,0)');
 const previewDb={prepare(sql){return {bind(...args){return {run:async()=>({meta:{changes:sqlite.prepare(sql).run(...args).changes}}),first:async()=>sqlite.prepare(sql).get(...args)||null,all:async()=>({results:sqlite.prepare(sql).all(...args)})};}};},batch:async statements=>{sqlite.exec('BEGIN');try{const results=[];for(const s of statements)results.push(await s.run());sqlite.exec('COMMIT');return results;}catch(e){sqlite.exec('ROLLBACK');throw e;}}};
 const port=Number(process.env.PORT||8788);
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.jpg':'image/jpeg','.mp3':'audio/mpeg'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.jpg':'image/jpeg','.svg':'image/svg+xml','.mp3':'audio/mpeg'};
 const reply=(res,status,data,headers={})=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...headers});res.end(JSON.stringify(data));};
 const localLikes=new Set();
 const server=http.createServer(async(req,res)=>{

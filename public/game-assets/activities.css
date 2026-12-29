@@ -1,0 +1,122 @@
+.activity {
+ --field:#edf7f6;
+ --ink:#164c48;
+ display:grid;
+ gap:12px;
+ margin-block:14px;
+ color:var(--ink);
+}
+.activity-instructions,.activity-counter,.activity-status {margin:0;text-align:center}
+.activity-counter {font-weight:750}
+.activity-status {min-height:1.55em;color:#315d4a;font-weight:700}
+.activity-label {display:grid;place-items:center;gap:4px;overflow-wrap:anywhere;line-height:1.18}
+.activity .activity-art {
+ display:block;
+ inline-size:min(100%,4rem);
+ block-size:auto;
+ aspect-ratio:1;
+ object-fit:contain;
+ border-radius:8px;
+}
+.cargo-deck,.cargo-bins {display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.cargo-deck {background:var(--field);padding:10px;border-radius:20px}
+.cargo-card,.cargo-bin,.activity-control {
+ border:2px solid #8cc2bb;
+ border-radius:14px;
+ background:#fff;
+ color:var(--ink);
+ font:inherit;
+ font-weight:750;
+ min-height:46px;
+ padding:6px 8px;
+ overflow-wrap:anywhere;
+}
+.activity .cargo-card {touch-action:none;position:relative;min-height:58px;user-select:none;cursor:grab}
+.cargo-card[aria-pressed=true] {outline:3px solid #187d6c;outline-offset:1px}
+.cargo-card.cargo-dragging {z-index:4;box-shadow:0 12px 24px #062d3f35;cursor:grabbing}
+.cargo-card.delivered {opacity:.55;background:#cbe9df}
+.cargo-bin {min-height:68px;border-style:dashed;background:#f2f6ff;color:#263d75}
+.cargo-bin:first-child {background:#d8f3e5;color:#155d41}
+.cargo-bin:focus-visible,.activity-control:focus-visible {outline:3px solid #283da1;outline-offset:2px}
+.activity-control:disabled {opacity:.55}
+.catch-controls {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.catch-lane {
+ position:relative;
+ overflow:hidden;
+ min-height:110px;
+ border:2px solid #9dbbb9;
+ border-radius:18px;
+ background:repeating-linear-gradient(90deg,#dceae9 0 16px,#cddfdf 16px 21px);
+}
+.catch-window {
+ position:absolute;
+ inset:0 34%;
+ border-inline:3px dashed #147d52;
+ background:#b9edcc;
+}
+.catch-ready .catch-window {background:#83dfac}
+.catch-object {
+ --catch-progress:0;
+ position:absolute;
+ inset-block:6px;
+ left:clamp(0px,calc(var(--catch-progress)*100% - 14%),72%);
+ inline-size:28%;
+ display:grid;
+ place-items:center;
+ border-radius:11px;
+ padding:3px;
+ color:#152b51;
+ background:#fff;
+ box-shadow:0 3px 4px #062d3f30;
+ font-size:.86rem;
+ font-weight:750;
+}
+.catch-object .activity-art {max-block-size:clamp(30px,8vh,52px);width:auto;max-width:100%}
+.drive-board,.drive-stations {display:grid;grid-template-columns:repeat(var(--stations),minmax(0,1fr));gap:4px}
+.drive-board {background:#a2d0b1;padding:5px;border-radius:14px}
+.drive-cell {
+ position:relative;
+ display:grid;
+ place-items:center;
+ min-height:clamp(36px,6dvh,60px);
+ border-radius:6px;
+ background:#344c61;
+ color:#fff;
+ font-size:1.3rem;
+}
+.drive-car {position:absolute;inset:0;display:grid;place-items:center;background:#506488;font-size:1.65rem;border-radius:inherit}
+.drive-loaded .drive-car {background:#096b56}
+.drive-stations .activity-label {border-radius:8px;background:var(--field);padding:4px;font-size:.81rem;font-weight:700}
+.drive-stations .activity-art {max-block-size:38px;inline-size:auto;max-inline-size:100%}
+.drive-controls {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.drive-controls .activity-control {font-size:1.35rem}
+.word-tray,.tokens {position:relative}
+.token.dragging {position:relative;z-index:3}
+.tokens .token {touch-action:none}
+body[data-game] .game-panel:has(.activity) .game-theme {
+ max-height:clamp(64px,18dvh,136px);
+}
+body[data-game] .game-panel:has(.activity) .game-theme-art {height:100%}
+body[data-game] .game-panel:has(.activity) .scene {
+ min-height:92px;
+ padding-block:8px;
+}
+body[data-game] .game-panel:has(.activity) .scene-object {width:clamp(58px,15vw,80px)}
+@media (min-width:640px) and (max-height:520px) {
+ #play:has(.activity) {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);
+  gap:8px 18px;
+  align-items:start;
+  align-content:start;
+ }
+ #play:has(.activity) > :not(.activity):not(.next) {grid-column:1}
+ #play:has(.activity) > .activity {grid-column:2;grid-row:1 / span 6;margin:0;gap:6px}
+ #play:has(.activity) > .next {grid-column:2}
+ body[data-game] .game-panel:has(.activity) .game-theme {display:none}
+ .activity .drive-cell {min-height:32px}
+}
+@media(prefers-reduced-motion:reduce) {
+ .catch-object {left:36%}
+ .catch-ready .catch-object {outline:3px solid #147d52;outline-offset:-3px}
+}

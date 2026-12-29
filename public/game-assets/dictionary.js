@@ -42,6 +42,37 @@ for(const [category,list] of Object.entries(vocabularyGroups))for(const token of
  if(!/^[а-яё]+$/u.test(word)||knownWords.has(word))continue;
  knownWords.add(word);exerciseWords.push({word,icon:'',category});
 }
+const addedPictureWords={
+ 'еда':'булка',
+ 'животные':'медведь овца',
+ 'транспорт':'якорь штурвал ось колесо',
+ 'природа':'сатурн комета волна',
+ 'места':'рынок',
+ 'предметы':'канат ваза монета картина статуя паспорт багаж радар зонд купол аптечка рация'
+};
+const newIllustratedWords={
+ "животные": "орангутан пудель леопард бизон бык буйвол свинья баран лама мамонт гиппопотам крыса бурундук ленивец скунс индейка курица петух птица пингвин орёл лебедь дронт перо фламинго павлин попугай крыло ящерица дракон зауропод тираннозавр раковина коралл омар креветка устрица бабочка гусеница муравей сверчок таракан паук паутина скорпион червяк микроб единорог",
+ "растения": "букет лотос гибискус подсолнух гиацинт росток ёлка дерево колос веточка трилистник гриб",
+ "еда": "голубика оливка арахис имбирь корнеплод круассан багет лепёшка крендель бублик блины вафля бекон гамбургер пицца сэндвич тако буррито шаурма фалафель яйцо яичница фондю попкорн консервы рис лапша спагетти батат суши вареник пончик капкейк конфета леденец пудинг",
+ "посуда": "нож банка амфора",
+ "природа": "гора вулкан пустыня остров кирпичи камень древесина туман восход закат новолуние полнолуние полумесяц облако гроза дождь снег молния торнадо циклон снежинка снеговик огонь капля",
+ "места": "стадион стройка хижина дом почта больница банк гостиница школа универмаг завод замок церковь мечеть синагога фонтан палатка парикмахерская",
+ "транспорт": "монорельс микроавтобус пикап фура авторикша шоссе заправка мигалка светофор взлёт посадка фуникулёр спутник",
+ "спорт и досуг": "фейерверк блёстки хлопушка конфетти бантик подарок билет кубок футбол бейсбол софтбол баскетбол волейбол регби теннис боулинг крикет хоккей лакросс бадминтон гольф коньки керлинг мишень бильярд джойстик пиньята матрёшка пешка маски клубок узел",
+ "одежда": "очки перчатки носки кимоно сари купальник плавки бикини веер кошелёк сумка клатч вьетнамки кроссовки балетки босоножки пуанты корона шляпка цилиндр бейсболка помада кольцо",
+ "музыка": "громкоговоритель мегафон нота ноты микрофон наушники радио саксофон аккордеон гитара клавишные скрипка банджо барабан конга маракасы флейта арфа",
+ "техника": "телефон пейджер факс ноутбук компьютер принтер клавиатура трекбол дискета кинокамера киноплёнка кинопроектор телевизор фотоаппарат видеокамера видеокассета лампочка фонарик секундомер таймер",
+ "предметы": "свиток страница газета бирка чек кисточка календарь органайзер картотека кирка бумеранг щит шестерёнка компрессор цепь крюк лестница лопата пробирка микроскоп пилюля пластырь костыль дверь лифт окно унитаз вантуз душ ванна мышеловка бритва метла ведро пузыри огнетушитель плакат",
+ "люди и профессии": "младенец ребёнок мальчик девочка взрослый мужчина женщина врач студент учитель судья фермер повар механик учёный инженер певец певица художник пилот космонавт пожарный полицейский детектив гвардеец строитель принц принцесса жених невеста волшебник фея семья фехтовальщик сноубордист сёрфингист гребец пловец баскетболист тяжелоатлет велосипедист акробат гандболист жонглёр клоун привидение инопланетянин робот",
+ "части тела": "бицепс нога щиколотка ухо нос мозг зуб кость глаза глаз язык рот кулак рукопожатие следы"
+};
+for(const [category,list] of [...Object.entries(addedPictureWords),...Object.entries(newIllustratedWords)]){
+ for(const word of list.split(' ')){
+  if(knownWords.has(word))continue;
+  knownWords.add(word);
+  exerciseWords.push({word,icon:'',category});
+ }
+}
 
 const exerciseSyllables = ['ры-ба','ра-ке-та','ро-за','ру-ка','ра-ма','ры-нок','ро-бот','ру-лон','ра-ду-га','ли-са','лу-на','ло-то','ли-мон','ла-па','ло-жка','ла-донь','ле-то','лу-жа','са-ни','со-ва','сум-ка','со-ба-ка','са-хар','шап-ка','ша-рик','шу-ба','ши-на','жу-ки','жа-ра','че-ре-па-ха'];
 const exerciseOpposites = [['большой','маленький'],['высокий','низкий'],['длинный','короткий'],['широкий','узкий'],['горячий','холодный'],['тяжёлый','лёгкий'],['быстрый','медленный'],['добрый','злой'],['светлый','тёмный'],['мокрый','сухой'],['чистый','грязный'],['полный','пустой'],['новый','старый'],['громкий','тихий'],['мягкий','твёрдый'],['сладкий','горький'],['весёлый','грустный'],['открытый','закрытый'],['ближний','дальний'],['прямой','кривой']];
@@ -133,7 +164,15 @@ function makeExerciseBase(cfg,random=Math.random){
  const options=(correct,other)=>({options:[correct,...choose(other.filter(x=>(typeof x==='string'?x:x.text)!==(typeof correct==='string'?correct:correct.text)),2+Math.floor(random()*2))],correct:0});
  const numbers=(correct,min=1,max=12)=>options(String(correct),Array.from({length:Math.max(max,correct+2)-min+1},(_,i)=>String(i+min)));
  const wordCue=x=>x.icon?x.icon+'\n'+x.word:x.word;
- const roundWords=(items,make)=>choose(items,size).map(make);
+ const illustration=typeof speechGameArt==='undefined'||cfg.settings?.mode==='text'?null:speechGameArt;
+ const pictureFirst=['first-letter','last-letter','syllable-count','letter-count','sound-compare','word-position','vowel-count','consonant-count'].includes(cfg.id);
+ function preferPictures(items,count){
+  if(!illustration)return choose(items,count);
+  const illustrated=items.filter(item=>illustration.source(item.word));
+  if(illustrated.length>=count)return choose(illustrated,count);
+  return choose([...illustrated,...choose(items.filter(item=>!illustration.source(item.word)),count-illustrated.length)],count);
+ }
+ const roundWords=(items,make)=>(pictureFirst?preferPictures(items,size):choose(items,size)).map(make);
  switch(cfg.id){
  case 'sound-hunt':return {rounds:roundWords(byTarget,x=>({prompt:'Найди слово с буквой '+target,...options(picture(x),words.filter(w=>!w.word.includes(needle)).map(picture))}))};
  case 'sound-train':return {rounds:roundWords(byTarget.filter(x=>x.word.indexOf(needle)===x.word.lastIndexOf(needle)),x=>({prompt:'Где находится буква '+target+'?',cue:cfg.pictureWords?x.word:wordCue(x),cueArt:x.word,speech:x.word,options:['В начале','В середине','В конце'],correct:x.word.startsWith(needle)?0:x.word.endsWith(needle)?2:1}))};
@@ -148,8 +187,8 @@ function makeExerciseBase(cfg,random=Math.random){
   return {rounds:roundWords(entries,parts=>({prompt:'Какой слог пропущен?',cue:'__'+parts.slice(1).join(''),speech:parts.join(''),...options(parts[0],syllables),success:'Верно! Произнеси: '+parts.join('')}))};}
  case 'sound-compare':{
   const entries=exerciseWords.filter(x=>/[рл]/.test(x.word)&&!(/р/.test(x.word)&&/л/.test(x.word))); 
-  return {rounds:roundWords(entries,x=>({prompt:'Какая буква пропущена?',cue:(x.icon?x.icon+'\n':'')+x.word.replace(/[рл]/,'_'),speech:x.word,options:['Р','Л'],correct:x.word.includes('р')?0:1,success:'Верно! Произнеси: '+x.word}))};}
- case 'sound-memory':return {pairs:choose(cfg.target?byTarget:exerciseWords.filter(x=>/[сш]/.test(x.word)),4+Math.floor(random()*3))};
+  return {rounds:roundWords(entries,x=>({prompt:'Какая буква пропущена?',cue:(x.icon?x.icon+'\n':'')+x.word.replace(/[рл]/,'_'),cueArt:x.word,speech:x.word,options:['Р','Л'],correct:x.word.includes('р')?0:1,success:'Верно! Произнеси: '+x.word}))};}
+ case 'sound-memory':return {pairs:preferPictures(cfg.target?byTarget:exerciseWords.filter(x=>/[сш]/.test(x.word)),4+Math.floor(random()*3))};
  case 'first-letter':return {rounds:roundWords(bank,x=>({prompt:'С какой буквы начинается слово?',cue:wordCue(x),speech:x.word,...options(x.word[0].toUpperCase(),exerciseLetters)}))};
  case 'last-letter':return {rounds:roundWords(bank,x=>({prompt:'Какая буква последняя?',cue:wordCue(x),speech:x.word,...options(x.word.at(-1).toUpperCase(),exerciseLetters)}))};
  case 'syllable-count':return {rounds:roundWords(bank,x=>({prompt:'Сколько слогов в слове?',cue:wordCue(x),speech:x.word,...numbers((x.word.match(/[аеёиоуыэюя]/g)||[]).length,1,6)}))};
