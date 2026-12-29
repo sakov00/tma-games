@@ -3,9 +3,9 @@ import { now } from './telegram';
 
 export type Tier = 1 | 2 | 3;
 export const plans = [
- { tier: 1, title: 'Старт', price: 300 },
- { tier: 2, title: 'Развитие', price: 600 },
- { tier: 3, title: 'Профи', price: 1000 },
+ { tier: 1, title: 'Старт', price: 200 },
+ { tier: 2, title: 'Развитие', price: 400 },
+ { tier: 3, title: 'Профи', price: 600 },
 ] as const;
 export function getPlan(tier: unknown) { return plans.find(p => p.tier === tier); }
 // Temporary launch mode; switch to false for normal subscription access.

@@ -11,6 +11,7 @@ export interface Game {
  age: 'under10' | '10plus';
  cover: string;
  description: string;
+ direction?: string;
 }
 
 // The server decides access; the same catalog is returned to the frontend.
@@ -57,12 +58,37 @@ export const games: readonly Game[] = [
  { id: 'phrase-order', name: 'Порядок событий', icon: '📚', enabled: true, access: 'premium', level: 3, age: '10plus', cover: 'поезд', sounds: [], description: 'Восстанови логический порядок действий.' },
  { id: 'word-composition', name: 'Слово и слоги', icon: '🧩', enabled: true, access: 'premium', level: 3, age: '10plus', cover: 'ракета', sounds: [], description: 'Собери слово из слогов.' },
  { id: 'logic-statements', name: 'Верно или неверно', icon: '💡', enabled: true, access: 'premium', level: 3, age: '10plus', cover: 'солнце', sounds: [], description: 'Выбери утверждение, которое соответствует фактам.' },
+ { id: 'harvest', name: 'Собери урожай', icon: '✦', enabled: true, access: 'premium', level: 1, age: 'under10', cover: 'яблоко', sounds: ["Р","Л","С","Ш","З","Ж","Ч","Ц","Б","П","Д","Т","Г","К","Щ","Ф","В"], description: 'Зоопарк слов: перенеси картинку с нужной буквой в корзину.', direction: 'sounds' },
+ { id: 'fishing', name: 'Весёлая рыбалка', icon: '✦', enabled: true, access: 'premium', level: 1, age: 'under10', cover: 'рыба', sounds: ["Р","Л","С","Ш","З","Ж","Ч","Ц","Б","П","Д","Т","Г","К","Щ","Ф","В"], description: 'Поймай слово с выбранной буквой.', direction: 'sounds' },
+ { id: 'bridge', name: 'Построй мост', icon: '✦', enabled: true, access: 'premium', level: 2, age: 'under10', cover: 'шишка', sounds: [], description: 'Собери слово из слогов и построй мост.', direction: 'reading' },
+ { id: 'story-doctor', name: 'Лесная клиника', icon: '✦', enabled: true, access: 'premium', level: 2, age: 'under10', cover: 'лиса', sounds: [], description: 'Подбери действие или предмет по ситуации.', direction: 'speech' },
+ { id: 'treasure', name: 'Поиск сокровищ', icon: '✦', enabled: true, access: 'premium', level: 3, age: 'under10', cover: 'звезда', sounds: [], description: 'Продолжай узоры и открывай путь к сокровищу.', direction: 'cognition' },
+ { id: 'sound-delivery', name: 'Звуковая доставка', icon: '✦', enabled: true, access: 'premium', level: 1, age: 'under10', cover: 'машина', sounds: ["Р","Л","С","Ш","З","Ж","Ч","Ц","Б","П","Д","Т","Г","К","Щ","Ф","В"], description: 'Сортируй грузы по целевой букве.', direction: 'sounds' },
+ { id: 'sound-lab', name: 'Лаборатория звуков', icon: '✦', enabled: true, access: 'premium', level: 1, age: '10plus', cover: 'шарф', sounds: ["С","Ш","З","Ж"], description: 'Прослушай слово и выбери букву; доступна текстовая подсказка.', direction: 'hearing' },
+ { id: 'sound-balloons', name: 'Воздушные слова', icon: '✦', enabled: true, access: 'premium', level: 2, age: 'under10', cover: 'солнце', sounds: ["Р","Л","С","Ш","З","Ж","Ч","Ц","Б","П","Д","Т","Г","К","Щ","Ф","В"], description: 'Лови шарики с нужной буквой.', direction: 'sounds' },
+ { id: 'syllable-castle', name: 'Слоговый замок', icon: '✦', enabled: true, access: 'premium', level: 3, age: 'under10', cover: 'книга', sounds: [], description: 'Строй замок из слогов.', direction: 'reading' },
+ { id: 'word-market', name: 'Рынок слов', icon: '✦', enabled: true, access: 'premium', level: 2, age: '10plus', cover: 'груша', sounds: [], description: 'Разложи слова по смысловым группам.', direction: 'lexicon' },
+ { id: 'preposition-room', name: 'Где игрушка?', icon: '✦', enabled: true, access: 'premium', level: 1, age: '10plus', cover: 'чашка', sounds: [], description: 'Выбери предлог, подходящий к ситуации.', direction: 'grammar' },
+ { id: 'opposite-gates', name: 'Ворота противоположностей', icon: '✦', enabled: true, access: 'premium', level: 1, age: '10plus', cover: 'солнце', sounds: [], description: 'Находи антонимы и открывай ворота.', direction: 'lexicon' },
+ { id: 'sound-ladder', name: 'Лестница звуков', icon: '✦', enabled: true, access: 'premium', level: 2, age: '10plus', cover: 'ракета', sounds: ["Р","Л","С","Ш","З","Ж","Ч","Ц","Б","П","Д","Т","Г","К","Щ","Ф","В"], description: 'Определи место выбранной буквы в слове.', direction: 'sounds' },
+ { id: 'sentence-garden', name: 'Сад предложений', icon: '✦', enabled: true, access: 'premium', level: 3, age: '10plus', cover: 'цветок', sounds: [], description: 'Собери предложение из перемешанных слов.', direction: 'speech' },
+ { id: 'story-path', name: 'Дорожка рассказа', icon: '✦', enabled: true, access: 'premium', level: 3, age: '10plus', cover: 'книга', sounds: [], description: 'Восстанови последовательность событий.', direction: 'speech' },
+ { id: 'letter-workshop', name: 'Мастерская букв', icon: '✦', enabled: true, access: 'premium', level: 2, age: '10plus', cover: 'карандаш', sounds: [], description: 'Собери слово из букв.', direction: 'reading' },
+ { id: 'memory-island', name: 'Остров памяти', icon: '✦', enabled: true, access: 'premium', level: 3, age: 'under10', cover: 'сова', sounds: [], description: 'Найди пары предметов на острове.', direction: 'cognition' },
+ { id: 'logic-quest', name: 'Логический квест', icon: '✦', enabled: true, access: 'premium', level: 3, age: '10plus', cover: 'звезда', sounds: [], description: 'Продолжай закономерности и открывай сундук.', direction: 'cognition' },
 ];
 
 export async function catalogWithLikes(env: Env,id:number) {
  const {results} = await env.DB.prepare('SELECT game_id, COUNT(*) AS likes, MAX(CASE WHEN telegram_id=? THEN 1 ELSE 0 END) AS liked FROM game_likes GROUP BY game_id').bind(id).all<{game_id:string;likes:number;liked:number}>();
  const byId = new Map(results.map(row=>[row.game_id,row]));
- return games.map(game=>({...game,likes:byId.get(game.id)?.likes ?? 0,liked:byId.get(game.id)?.liked === 1}));
+ return games.map(game=>({...game,...gameMetadata(game),likes:byId.get(game.id)?.likes ?? 0,liked:byId.get(game.id)?.liked === 1}));
+}
+
+export function gameMetadata(game:Game){
+ const groups:Record<string,string[]>={sounds:['sound-hunt','sound-train','syllable-garden','sound-memory'],contrast:['sound-compare','sound-pairs'],phonemic:['first-letter','last-letter','word-position','syllable-count','letter-count','vowel-count','consonant-count'],grammar:['plural-choice','sentence-fix'],speech:['phrase-builder','phrase-order'],reading:['alphabet-order','missing-vowel','odd-letter','word-builder','word-composition'],cognition:['logic-chain','color-basket','count-pictures','shape-match','picture-sequence','pattern-pictures','what-changed','logic-statements'],lexicon:['odd-one','opposites','picture-match','meaning-detective','animal-home','word-category','word-length','synonym-search','word-relation','match-category','animal-pairs','analogy-master']};
+ const direction=game.direction||Object.keys(groups).find(k=>groups[k].includes(game.id))||'lexicon';
+ const preschool=['sound-hunt','picture-match','color-basket','animal-home','count-pictures','shape-match','match-category','animal-pairs','harvest','fishing','sound-balloons','sound-delivery','memory-island','treasure','story-doctor','picture-sequence','pattern-pictures','what-changed'];
+ return {direction,ageBands:game.age==='10plus'?['10plus']:preschool.includes(game.id)?['3-5','6-7','8-10']:['6-7','8-10']};
 }
 
 export function gameFromPath(pathname: string): Game | undefined {

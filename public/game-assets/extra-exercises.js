@@ -3,7 +3,8 @@ function makeExtraExercise(cfg,random=Math.random){
  const choose=(a,n)=>exerciseShuffle(a,random).slice(0,n), pick=a=>choose(a,1)[0];
  const size=5+Math.floor(random()*4), bank=exerciseWords.filter(x=>x.word.length>=4&&x.word.length<=12);
  const illustratedWords=exerciseWords.filter(x=>x.icon&&x.word.length>=3);
- const pics=illustratedWords.filter(x=>['рыба','рак','тигр','корова','зебра','жираф','черепаха','слон','лиса','белка','сова','заяц','яблоко','груша','лимон','морковь','шарф','шапка','рубашка','платье','мышь','ёж','жук','пчела','арбуз','огурец','сыр','вишня','персик','ракета','поезд','самолёт','корабль','машина','велосипед','ложка','чашка','ножницы','карандаш','книга','рюкзак','цветок','роза','лист','солнце','звезда','шишка'].includes(x.word));
+ const pictureNames=typeof speechGameArt!=='undefined'?new Set(speechGameArt.words):new Set(['рыба','рак','тигр','корова','зебра','жираф','черепаха','слон','лиса','белка','сова','заяц','яблоко','груша','лимон','морковь','шарф','шапка','рубашка','платье','мышь','ёж','жук','пчела','арбуз','огурец','сыр','вишня','персик','ракета','поезд','самолёт','корабль','машина','велосипед','ложка','чашка','ножницы','карандаш','книга','рюкзак','цветок','роза','лист','солнце','звезда','шишка']);
+ const pics=exerciseWords.filter(x=>pictureNames.has(x.word));
  const item=x=>({text:x.word,icon:x.icon});
  const label=x=>typeof x==='string'?x:x.text;
  const opts=(answer,others,n=3)=>{const unique=[...new Map(others.filter(x=>label(x)!==label(answer)).map(x=>[label(x),x])).values()];return {options:[answer,...choose(unique,n)],correct:0};};
@@ -25,6 +26,18 @@ function makeExtraExercise(cfg,random=Math.random){
  const pairRounds=(entries,prompt)=>rows(entries,([a,b])=>question(prompt,a,b,entries.map(x=>x[1]),{cueArt:a}));
  let rounds;
  switch(cfg.mechanic){
+ case 'target-collect':case 'target-position':{
+  const letter=(cfg.target||'Р').toLowerCase();const pool=cfg.settings?.mode==='text'||(cfg.settings?.mode!=='picture'&&!pics.some(x=>matchesPosition(x.word,letter,cfg.settings?.position)))?exerciseWords:pics;
+  const correct=pool.filter(x=>matchesPosition(x.word,letter,cfg.settings?.position)&&(cfg.mechanic!=='target-position'||x.word.indexOf(letter)===x.word.lastIndexOf(letter)));
+  const distractors=pool.filter(x=>!x.word.includes(letter));
+  if(!correct.length||distractors.length<2)throw Error('Для этой буквы и позиции пока недостаточно картинок. Выберите режим «Слова» или другую букву.');
+  rounds=repeat(()=>{const w=pick(correct);return cfg.mechanic==='target-position'?{prompt:'Где находится буква '+letter.toUpperCase()+'?',cue:w.word,cueArt:w.word,speech:w.word,options:['В начале','В середине','В конце'],correct:w.word.startsWith(letter)?0:w.word.endsWith(letter)?2:1}:question('Выбери слово с буквой '+letter.toUpperCase(),' ',item(w),distractors.map(item));});break;
+ }
+ case 'picture-memory':return {pairs:choose(pics,6+Math.floor(random()*3))};
+ case 'opposite':rounds=rows(exerciseOpposites,([a,b])=>question('Выбери противоположное слово',a,b,exerciseOpposites.map(x=>x[1])));break;
+ case 'doctor-story':{const stories=[['У зайца испачкались лапы. Чем их вымыть?','вода','шарф','книга'],['Лиса хочет рисовать. Что ей дать?','карандаш','ложка','поезд'],['Медвежонок хочет пить. Что взять?','чашка','шапка','мяч'],['Кукла замёрзла на прогулке. Что надеть?','шарф','тарелка','карандаш'],['Сова хочет читать. Что ей дать?','книга','морковь','носок'],['Котёнок идёт под дождём. Что пригодится?','зонт','чашка','яблоко'],['Ёжик собирает игрушки. Куда положить их?','коробка','ложка','облако'],['Лиса хочет расчесать шерсть. Что выбрать?','расчёска','книга','мяч']];rounds=rows(stories,([prompt,a,...others])=>question(prompt,'',a,others));break;}
+ case 'preposition':{const examples=[['Мяч лежит сверху на столешнице. Мяч лежит ___ столе.','на','под','за'],['Книга лежит внутри рюкзака. Книга лежит ___ рюкзаке.','в','на','над'],['Кот спрятался внизу под стулом. Кот сидит ___ стулом.','под','на','над'],['Две чашки стоят по бокам от ложки. Ложка лежит ___ чашками.','между','над','под'],['Мяч находится позади шкафа. Мяч ___ шкафом.','за','перед','на'],['Кукла стоит рядом со стулом. Кукла стоит ___ стула.','около','в','под'],['Лампа висит выше стола. Лампа висит ___ столом.','над','под','за']];rounds=rows(examples,([prompt,a,...others])=>question(prompt,'',a,others));break;}
+ case 'sentence-build':{const subjects=['Маша','Петя','Лена','Саша','Ира','Коля'],actions=[['рисует','картину'],['читает','книгу'],['несёт','рюкзак'],['поливает','цветы'],['собирает','листья'],['моет','чашку'],['кормит','рыбок']];rounds=repeat(()=>{const words=[pick(subjects),...pick(actions)];return {prompt:'Составь предложение по образцу',cue:words.join(' '),words};});break;}
  case 'picture':rounds=rows(pics,x=>question('Как называется предмет на картинке?','',item(x),pics.map(item),{cueArt:x.word,hideOptionArt:true}));break;
  case 'definition':rounds=pairRounds(definitions,'Какое слово описано?');break;
  case 'logic':rounds=repeat(()=>{const a=1+Math.floor(random()*9),step=1+Math.floor(random()*5);return {prompt:'Какое число следующее?',cue:[a,a+step,a+2*step,'?'].join('  ·  '),...nums(a+3*step)};});break;
@@ -37,6 +50,11 @@ function makeExtraExercise(cfg,random=Math.random){
  case 'longer':rounds=repeat(()=>{const x=pick(bank.filter(w=>w.word.length>=8));const other=choose(bank.filter(w=>w.word.length<x.word.length),3);return {prompt:'Какое слово содержит больше букв?',...opts(x.word,other.map(w=>w.word))};});break;
  case 'missing-vowel':rounds=rows(bank.filter(x=>/[аеёиоуыэюя]/.test(x.word)),x=>{const i=x.word.search(/[аеёиоуыэюя]/);return question('Вставь пропущенную гласную',x.word.slice(0,i)+'_'+x.word.slice(i+1),x.word[i].toUpperCase(),'А Е Ё И О У Ы Э Ю Я'.split(' '),{speech:x.word,cueArt:x.word});});break;
  case 'contrast':rounds=rows(pics.filter(x=>/[сшзж]/.test(x.word)),x=>{const i=x.word.search(/[сшзж]/);return question('Какая буква пропущена?',x.word.slice(0,i)+'_'+x.word.slice(i+1),x.word[i].toUpperCase(),['С','Ш','З','Ж'],{speech:x.word,cueArt:x.word});});break;
+ case 'listening':{
+  const letters=['С','Ш','З','Ж'];const pair=cfg.target==='З'||cfg.target==='Ж'?['З','Ж']:cfg.target==='С'||cfg.target==='Ш'?['С','Ш']:letters;
+  const candidates=pics.filter(x=>[...new Set((x.word.match(/[сшзж]/g)||[]))].length===1&&pair.some(l=>x.word.includes(l.toLowerCase()))&&!/[сзжш]$/.test(x.word));
+  rounds=rows(candidates,x=>question('Прослушай слово. Выбери букву из слова.','',x.word.match(/[сшзж]/)[0].toUpperCase(),pair,{speech:x.word,auditory:true}));break;
+ }
  case 'shape':{const shapes=[['круг','●'],['квадрат','■'],['треугольник','▲'],['ромб','◆'],['звезда','★'],['сердце','♥']];rounds=repeat(()=>{const [name,icon]=pick(shapes);return question('Выбери фигуру: '+name,'',icon,shapes.map(x=>x[1]));});break;}
  case 'picture-order':rounds=repeat(()=>{const words=choose(pics,3).map(x=>x.word);return {prompt:'Повтори порядок картинок',visual:words,words};});break;
  case 'synonym':rounds=pairRounds(synonyms,'Подбери синоним');break;

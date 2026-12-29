@@ -1,6 +1,6 @@
 import type { Env } from '../utils/telegram';
 import { equal,bot,json,payload,PRICE,now } from '../utils/telegram';
-import { entitlement,getPlan,parseOrder,paymentsEnabled } from '../utils/tiers';
+import { entitlement,getPlan,parseOrder,paymentsEnabled,plans } from '../utils/tiers';
 export const onRequestPost:PagesFunction<Env>=async({request,env})=>{
  if(!env.WEBHOOK_SECRET||!equal(request.headers.get('X-Telegram-Bot-Api-Secret-Token')||'',env.WEBHOOK_SECRET))return json({ok:false},403);
  const u=await request.json<any>(); const q=u.pre_checkout_query;
@@ -34,8 +34,9 @@ export const onRequestPost:PagesFunction<Env>=async({request,env})=>{
   await env.DB.prepare('INSERT OR IGNORE INTO payments VALUES (?,?,?)').bind(p.telegram_payment_charge_id,id,p.subscription_expiration_date).run();return json({ok:true});
  }
  const cmd=m.text?.split(/\s/)[0]?.split('@')[0];const chat_id=m.chat?.id;
- if(cmd==='/start')await bot(env,'sendMessage',{chat_id,text:'ЛогоКлуб — русскоязычные речевые игры. Три бесплатные игры и уровни 300, 600 и 1000 ⭐ за 30 дней.',reply_markup:{inline_keyboard:[[{text:'Открыть каталог',web_app:{url:env.APP_URL}}]]}});
- if(cmd==='/terms')await bot(env,'sendMessage',{chat_id,text:`Уровни: 300, 600 и 1000 Stars за 30 дней, высший включает предыдущие. Автопродление; отмена через управление подписками Telegram. Новый уровень доступен для покупки после окончания действующей подписки. Поддержка: ${env.SUPPORT_CONTACT}.`});
+ const priceList=plans.map(plan=>plan.price).join(' / ');
+ if(cmd==='/start')await bot(env,'sendMessage',{chat_id,text:`ЛогоКлуб — русскоязычные речевые игры. Шесть бесплатных игр и уровни ${priceList} ⭐ за 30 дней.`,reply_markup:{inline_keyboard:[[{text:'Открыть каталог',web_app:{url:env.APP_URL}}]]}});
+ if(cmd==='/terms')await bot(env,'sendMessage',{chat_id,text:`Уровни: ${priceList} Stars за 30 дней, высший включает предыдущие. Автопродление; отмена через управление подписками Telegram. Новый уровень доступен для покупки после окончания действующей подписки. Поддержка: ${env.SUPPORT_CONTACT}.`});
  if(cmd==='/paysupport')await bot(env,'sendMessage',{chat_id,text:`Вопросы оплаты и возвратов: ${env.SUPPORT_CONTACT}. Укажите дату и описание платежа.`});
  return json({ok:true});
 };

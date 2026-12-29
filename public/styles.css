@@ -21,3 +21,15 @@
 
 /* Wide landscape art, consistent with the in-game banners. */
 .game-art:has(.catalog-cover){height:auto;aspect-ratio:3/1}.game-art .catalog-cover{object-fit:contain}.game-art:has(.catalog-cover) .access-tag{top:4px;left:4px;font-size:10px;padding:2px 6px}
+
+/* Professional workspace: calm, compact controls in the existing storybook palette. */
+.workspace{background:#fffdf7;border:1px solid #d6e5d7;border-radius:22px;padding:16px;margin:18px 0;color:#253f34}
+.workspace[hidden]{display:none}.workspace .section-heading{align-items:center;gap:12px}.workspace .section-heading h2{margin:0}
+.workspace details,.game-settings{background:#f5f8ee;border:1px solid #dbe7d7;border-radius:14px;margin:9px 0;padding:0 12px}
+.workspace summary,.game-settings summary{font-weight:750;color:#285d42;cursor:pointer;min-height:44px;padding:12px 0;line-height:1.35}
+.workspace details[open],.game-settings[open]{padding-bottom:12px}.workspace-item,.workspace-selected{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 0;border-bottom:1px solid #dbe7d7}
+.workspace-item>div,.workspace-item>strong{flex:1 1 160px;overflow-wrap:anywhere}.workspace-item:last-child{border-bottom:0}.workspace-selected{border-bottom:0;background:#e4f2dc;padding:12px;border-radius:13px}
+.workspace-muted{font-size:13px;color:#526b61;line-height:1.45;margin:5px 0 9px}.workspace-button{min-height:44px;padding:8px 12px;border:1px solid #c9ddcd;background:#fff;color:#24563c;border-radius:12px;font-weight:750;cursor:pointer;text-align:center;line-height:1.25;font-size:13px}
+.workspace-button.primary{background:#267649;color:white;border-color:#267649}.workspace-button:focus-visible,.workspace summary:focus-visible,.game-settings summary:focus-visible{outline:3px solid #307f50;outline-offset:3px}
+.workspace-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}.workspace-field{display:flex;flex-direction:column;justify-content:center;gap:5px;font-size:13px;font-weight:700;overflow-wrap:anywhere;color:#315d4a}.workspace-field input:not([type=checkbox]),.workspace-field select,.workspace-item select{color:#253f34;background:#fff;border:1px solid #b8cdbb;border-radius:10px;min-height:44px;padding:8px;width:100%;font:inherit}.workspace-field input[type=checkbox]{width:24px;height:24px;accent-color:#27835c}.workspace-form .primary{grid-column:1/-1}.workspace-form label:has(input[type=checkbox]){flex-direction:row;align-items:center;justify-content:space-between}.workspace-item select{max-width:180px}.game-settings{margin:6px 0 12px}.game-settings .workspace-form{margin:0}.game-settings .workspace-muted{grid-column:1/-1}#workspace-status:not(:empty){padding:8px;background:#edf5e6;border-radius:8px;font-size:13px;color:#315d4a}.game .workspace-button{width:100%;margin-top:5px}.header-links{flex-wrap:wrap}
+@media(max-width:380px){.workspace{padding:10px}.workspace-form{grid-template-columns:1fr}.workspace-item>strong,.workspace-item>div{flex-basis:100%}.workspace-item select{max-width:none}}

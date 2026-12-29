@@ -21,3 +21,4 @@ graphify-out/
 *.gz
 *.zip
 public/game-assets/art/
+public/game-assets/covers/

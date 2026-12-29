@@ -21,6 +21,7 @@ const { onRequestPost: subscribe } = await load('functions/api/subscribe.ts');
 const { onRequestPost: likes } = await load('functions/api/likes.ts');
 const { onRequestPost: admin } = await load('functions/api/admin.ts');
 const { onRequestPost: webhook } = await load('functions/api/webhook.ts');
+const { onRequestPost: workspace } = await load('functions/api/workspace.ts');
 // Exercise the real middleware with the enabled Premium catalog entries.
 const premiumCatalog = catalog;
 const { onRequest: premiumGame } = await load('functions/games/_middleware.ts', premiumCatalog);
@@ -54,6 +55,34 @@ const cookieFrom = response => response.headers.get('Set-Cookie').split(';')[0];
 const getGame = (env, path, cookie, handler = game) => handler({ env,
  request: new Request('https://example.invalid' + path, { headers: cookie ? { Cookie: cookie } : {} }),
  next: async () => new Response('asset'),
+});
+
+test('workspace requires signed accounts, isolates pupils, results and collections, and enforces tiers', async () => {
+ const {db,env}=fixture();env.ADMIN_TELEGRAM_ID='123456789';
+ const owner=123456789,other=987654321;await post(env,initData(owner));await post(env,initData(other));
+ const pupil='11111111-1111-4111-8111-111111111111',run='22222222-2222-4222-8222-222222222222',collection='33333333-3333-4333-8333-333333333333';
+ const invoke=(id,body)=>workspace({env,request:new Request('https://example.invalid/api/workspace',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,initData:id?initData(id):''})})});
+ assert.equal((await invoke(null,{action:'list'})).status,401);
+ const initial=await (await invoke(owner,{action:'list'})).json();assert.equal(initial.tier,3);
+ assert.equal((await invoke(other,{action:'savePupil',id:pupil,alias:'Pupil',ageBand:'6-7'})).status,403);
+ assert.equal((await invoke(owner,{action:'savePupil',id:pupil,alias:'Pupil',ageBand:'6-7'})).status,200);
+ assert.equal((await invoke(other,{action:'list',ownerId:owner})).status,200);
+ assert.equal((await (await invoke(other,{action:'list',ownerId:owner})).json()).pupils.length,0);
+ assert.equal((await invoke(other,{action:'start',id:run,gameId:'harvest'})).status,403);
+ assert.equal((await invoke(other,{action:'start',id:run,gameId:'sound-hunt',pupilId:pupil})).status,403);
+ assert.equal((await invoke(owner,{action:'start',id:run,gameId:'harvest',pupilId:pupil})).status,200);
+ assert.equal((await invoke(owner,{action:'finish',id:run,gameId:'harvest',pupilId:pupil,total:10,mistakes:3})).status,200);
+ assert.equal((await invoke(owner,{action:'finish',id:run,gameId:'harvest',pupilId:pupil,total:20,mistakes:0})).status,200);
+ assert.equal(db.prepare('SELECT total FROM lesson_results WHERE run_id=?').get(run).total,10);
+ assert.equal((await invoke(other,{action:'manual',id:run,status:'самостоятельно'})).status,403);
+ assert.equal((await invoke(owner,{action:'manual',id:run,status:'самостоятельно'})).status,200);
+ assert.equal((await invoke(owner,{action:'saveCollection',id:collection,title:'Plan',gameIds:['harvest'],custom:true,settings:{sound:'Р',count:15}})).status,200);
+ assert.equal((await invoke(other,{action:'favorite',gameId:'sound-hunt',enabled:true})).status,403);
+ assert.equal((await invoke(owner,{action:'favorite',gameId:'sound-hunt',enabled:true})).status,200);
+ await invoke(other,{action:'deletePupil',id:pupil});await invoke(other,{action:'deleteResult',id:run});await invoke(other,{action:'deleteCollection',id:collection});
+ const final=await (await invoke(owner,{action:'list'})).json();assert.equal(final.pupils.length,1);assert.equal(final.history.length,1);assert.equal(final.history[0].manual_status,'самостоятельно');assert.equal(final.collections.length,1);assert.deepEqual(final.favorites,['sound-hunt']);
+ assert.equal((await invoke(owner,{action:'deletePupil',id:pupil})).status,200);
+ assert.equal(db.prepare('SELECT pupil_id FROM lesson_results WHERE run_id=?').get(run).pupil_id,null);
 });
 
 test('new accounts register once, update last_seen and receive independent sessions', async () => {
@@ -174,7 +203,7 @@ test('checkout is disabled by default; enabled test invoices use exact server pr
  assert.equal((await subscribe({env,request:request(1)})).status,503);assert.equal(calls.length,0);
  env.PAYMENTS_ENABLED='true';
  assert.equal((await subscribe({env,request:request(0)})).status,400);
- for(const [tier,price] of [[1,300],[2,600],[3,1000]]){
+ for(const [tier,price] of [[1,200],[2,400],[3,600]]){
   assert.equal((await subscribe({env,request:request(tier)})).status,200);assert.equal(calls.at(-1).prices[0].amount,price);assert.equal(calls.at(-1).subscription_period,2592000);
   assert.equal((await subscribe({env,request:request(tier)})).status,409);
   db.exec('DELETE FROM subscription_orders');
@@ -196,12 +225,12 @@ test('mock Telegram checkout validates tier/price and records recurring payments
  assert.equal((await subscribe({env,request})).status,200);
  const payload=calls[0].body.payload;
  const dispatch=body=>webhook({env,request:new Request('https://example.invalid/api/webhook',{method:'POST',headers:{'Content-Type':'application/json','X-Telegram-Bot-Api-Secret-Token':env.WEBHOOK_SECRET},body:JSON.stringify(body)})});
- const q={id:'checkout-1',currency:'XTR',total_amount:1000,invoice_payload:payload,from:{id:123456789}};
- await dispatch({pre_checkout_query:{...q,total_amount:600}});assert.equal(calls.at(-1).body.ok,false);
+ const q={id:'checkout-1',currency:'XTR',total_amount:600,invoice_payload:payload,from:{id:123456789}};
+ await dispatch({pre_checkout_query:{...q,total_amount:400}});assert.equal(calls.at(-1).body.ok,false);
  await dispatch({pre_checkout_query:q});assert.equal(calls.at(-1).body.ok,true);
- const p={currency:'XTR',total_amount:1000,invoice_payload:payload,is_recurring:true,is_first_recurring:true,subscription_expiration_date:current()+2592000,telegram_payment_charge_id:'fake-charge'};
+ const p={currency:'XTR',total_amount:600,invoice_payload:payload,is_recurring:true,is_first_recurring:true,subscription_expiration_date:current()+2592000,telegram_payment_charge_id:'fake-charge'};
  const message={from:{id:123456789},successful_payment:p};
- assert.equal((await dispatch({message:{...message,successful_payment:{...p,total_amount:300}}})).status,400);
+ assert.equal((await dispatch({message:{...message,successful_payment:{...p,total_amount:200}}})).status,400);
  assert.equal((await dispatch({message})).status,200);assert.equal((await dispatch({message})).status,200);
  assert.equal(db.prepare('SELECT count(*) AS n FROM tier_payments').get().n,1);
  assert.equal((await (await post(env,initData())).json()).tier,3);
