@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { createContext, runInContext } from 'node:vm';
 const script=readFileSync(new URL('../public/app.js',import.meta.url),'utf8');
+const viewportScript=readFileSync(new URL('../public/game-assets/game-shell.js',import.meta.url),'utf8');
 const result={ok:true,tier:0,expiresAt:null,paymentsEnabled:false,plans:[{tier:1,title:'Старт',price:200},{tier:2,title:'Развитие',price:400},{tier:3,title:'Профи',price:600}],games:[{id:'sound-hunt',name:'Охота',icon:'🔎',enabled:true,access:'free',level:1,age:'under10',sounds:['Р'],description:'Найди звук'},{id:'sound-memory',name:'Пары',icon:'🧠',enabled:true,access:'premium',level:3,age:'10plus',sounds:['С','Ш'],description:'Найди пары'}]};
 function client(responses,initData='fake-test',options={}){
  const calls=[];const element=()=>({textContent:'',value:'',hidden:false,style:{},dataset:{},children:[],replaceChildren(...items){this.children=items;},append(...items){this.children.push(...items);},setAttribute(){},removeAttribute(){},focus(){},addEventListener(){},scrollIntoView(){this.scrolled=true;}});
@@ -29,6 +30,43 @@ test('outside Telegram no empty credential is transmitted',async()=>{
  const c=client([],'');await assert.rejects(c.auth(),/Telegram-бота/);assert.equal(c.calls.length,0);assert.equal(c.nodes.retry.hidden,false);assert.match(c.nodes['game-results'].children[0].textContent,/Каталог недоступен/);
 });
 test('Telegram bridge arriving after app startup is detected',async()=>{const c=client([{status:200,body:result}],'fake-test',{lateSdk:true});assert.equal(await c.auth(),0);assert.equal(c.calls.length,1);assert.equal(play(c).disabled,false);});
+
+test('fullscreen is requested once when the Telegram bridge loads and survives game navigation',()=>{
+ const bridgeListeners={};
+ const calls=[];
+ const tg={
+  initData:'fake-test',
+  isFullscreen:false,
+  ready(){calls.push('ready');},
+  expand(){calls.push('expand');},
+  isVersionAtLeast(version){return version==='8.0';},
+  requestFullscreen(){calls.push('fullscreen');this.isFullscreen=true;},
+  exitFullscreen(){calls.push('exit');this.isFullscreen=false;}
+ };
+ const window={addEventListener(){}};
+ const sdk={addEventListener:(name,fn)=>{bridgeListeners[name]=fn;}};
+ const document={getElementById:()=>null,querySelector:()=>sdk};
+ runInContext(viewportScript,createContext({document,window}));
+ window.Telegram={WebApp:tg};
+ bridgeListeners.load();
+ window.LogoViewport.sync();
+ assert.deepEqual(calls,['ready','expand','fullscreen']);
+
+ const back={setAttribute(){},addEventListener(name,fn){this[name]=fn;}};
+ runInContext(viewportScript,createContext({document:{...document,getElementById:()=>back},window,URLSearchParams,location:{search:''}}));
+ back.click?.();
+ assert.equal(back.href,'/#catalog');
+ assert.equal(tg.isFullscreen,true);
+ assert.deepEqual(calls,['ready','expand','fullscreen','ready']);
+});
+
+test('old Telegram clients expand without requesting fullscreen',()=>{
+ const calls=[];
+ const tg={initData:'fake-test',ready(){calls.push('ready');},expand(){calls.push('expand');},isVersionAtLeast:()=>false,requestFullscreen(){calls.push('fullscreen');}};
+ const window={Telegram:{WebApp:tg},addEventListener(){}};
+ runInContext(viewportScript,createContext({document:{getElementById:()=>null,querySelector:()=>null},window}));
+ assert.deepEqual(calls,['ready','expand']);
+});
 test('stalled authentication request times out even if fetch ignores abort',async()=>{const c=client([],'fake-test',{hang:true});await assert.rejects(c.auth(),/Auth timeout/);assert.equal(c.calls.length,3);assert.equal(c.nodes.retry.hidden,false);assert.match(c.nodes.status.textContent,/Нет связи/);assert.match(c.nodes['game-results'].children[0].textContent,/Каталог недоступен/);});
 test('tier 3 unlocks the premium card; sound filters work',async()=>{
  const c=client([{status:200,body:{...result,tier:3,expiresAt:Math.floor(Date.now()/1000)+3600}}]);await c.auth();

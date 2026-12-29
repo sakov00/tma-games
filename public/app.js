@@ -1,5 +1,5 @@
 let tg=null;
-function syncTelegram(){const next=window.Telegram?.WebApp;if(next&&next!==tg){tg=next;try{tg.ready();}catch{}try{if(tg.isFullscreen)tg.exitFullscreen();tg.expand();}catch{}}return tg;}
+function syncTelegram(){tg=window.LogoViewport?.sync()??window.Telegram?.WebApp;return tg;}
 syncTelegram();
 const $=id=>document.getElementById(id);
 const local=['127.0.0.1','localhost'].includes(location.hostname);
@@ -316,11 +316,6 @@ $('workspace-retry')?.addEventListener('click',()=>{
 });
 $('retry').onclick=()=>auth().catch(()=>{});
 window.addEventListener?.('hashchange',()=>syncView(true));
-window.addEventListener?.('pageshow',event=>{
- if (!event.persisted) return;
- const app=syncTelegram();
- try { if (app?.isFullscreen) app.exitFullscreen(); } catch {}
-});
 syncView();
 window.logoClubStarted=true;
 auth().catch(()=>{});
