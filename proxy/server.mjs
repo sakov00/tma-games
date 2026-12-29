@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 
 const ORIGIN = 'https://tma-games.pages.dev';
 const FREE_GAME = /^\/games\/(sound-hunt|sound-train|phrase-builder|picture-match|meaning-detective|logic-chain)\/(?:index\.html)?$/;
-const AUTH_API = new Set(['/api/auth','/api/likes','/api/admin']);
+const AUTH_API = new Set(['/api/auth','/api/likes','/api/admin','/api/workspace']);
 const STATIC = /^\/(?:styles\.css|app\.js|game-assets\/[a-zA-Z0-9._/-]+)$/;
 const GAME = /^\/games\/[a-z0-9-]+(?:\/[a-zA-Z0-9._/-]*)?$/;
 const RESPONSE_HEADERS = new Set(['content-type','content-length','content-encoding','content-range','accept-ranges','cache-control','etag','last-modified','vary','x-content-type-options','content-security-policy','referrer-policy']);

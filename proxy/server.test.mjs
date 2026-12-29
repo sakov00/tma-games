@@ -24,7 +24,7 @@ async function fixture(t,enableAuth=false){
 test('default pilot permits demo but blocks authenticated pages, API and payments',async t=>{
  const {url,calls}=await fixture(t);assert.equal((await fetch(url+'/_health')).status,200);
  for(const path of ['/demo/','/styles.css','/game-assets/art/a03.jpg','/games/sound-hunt/?demo=1','/games/picture-match/?demo=1','/games/meaning-detective/?demo=1','/games/logic-chain/?demo=1'])assert.equal((await fetch(url+path)).status,200);
- for(const path of ['/games/sound-memory/?demo=1','/games/sound-hunt/','/api/auth','/api/subscribe','/api/webhook'])assert.equal((await fetch(url+path,{method:path.startsWith('/api/')?'POST':'GET'})).status,403);
+ for(const path of ['/games/sound-memory/?demo=1','/games/sound-hunt/','/api/auth','/api/workspace','/api/subscribe','/api/webhook'])assert.equal((await fetch(url+path,{method:path.startsWith('/api/')?'POST':'GET'})).status,403);
  assert.equal(calls.length,7);
 });
 test('authentication mode preserves signed session, method, query and access denial; no payments',async t=>{
@@ -34,6 +34,7 @@ test('authentication mode preserves signed session, method, query and access den
  assert.equal((await fetch(url+'/games/sound-memory/?sound=%D0%A0')).status,403);
  const b=await fetch(url+'/games/sound-memory/?sound=%D0%A0',{headers:{cookie:`unrelated=123; ${session}`}});assert.equal(b.status,200);assert.equal(b.headers.get('cache-control'),'private, no-store');assert.equal(calls.at(-1).headers.cookie,session);assert.equal(calls.at(-1).path,'/games/sound-memory/?sound=%D0%A0');
  assert.equal((await fetch(url+'/api/subscribe',{method:'POST'})).status,403);
+ const workspace=await fetch(url+'/api/workspace',{method:'POST',headers:{cookie:session,'content-type':'application/json'},body:'{"action":"list"}'});assert.equal(workspace.status,200);assert.equal(workspace.headers.get('cache-control'),'private, no-store');assert.equal(calls.at(-1).body,'{"action":"list"}');assert.equal(calls.at(-1).headers.cookie,session);
 });
 test('canonical redirects stay same-origin and arbitrary destinations cannot be proxied',async t=>{
  const {url,calls}=await fixture(t);const r=await fetch(url+'/demo/index.html',{redirect:'manual'});assert.equal(r.status,308);assert.equal(r.headers.get('location'),'/demo/');
