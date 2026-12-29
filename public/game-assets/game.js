@@ -55,9 +55,25 @@ function enableDrag(b,drop,choose){
  b.addEventListener?.('pointerup',ev=>stop(ev,true));b.addEventListener?.('pointercancel',ev=>stop(ev,false));
 }
 let rounds=[];
+function afterAnswer(q) {
+ if (!cfg.route) { next(rounds.length); return; }
+ const option = q.options?.[q.correct];
+ const answer = q.words?.join(cfg.id === 'word-composition' || cfg.id === 'syllable-castle' ? '' : ' ') || option?.text || option || '';
+ const words = String(answer).match(/[а-яё]+/giu) || [];
+ const word = words.filter(w => w.length >= 2 && w.length <= 12)
+  .sort((a,b) => b.length - a.length)[0] || cfg.cover;
+ root.append(button('next', 'На карту', () => {
+  root.replaceChildren(e('h2','game-question','Собери слово по пути к флагу'));
+  playMission({word, route:cfg.route}, () => next(rounds.length));
+ }));
+}
 function renderRound(){
  locked=false;const q=rounds[round];root.replaceChildren();progress(solved,rounds.length);
  root.append(e('h2','game-question',q.prompt||cfg.prompt));
+ if(cfg.mode==='mission'){
+  playMission(q,()=>next(rounds.length));
+  return;
+ }
  if(cfg.interaction==='path')questPath(rounds.length);
  if(!scene(q)&&q.cue)root.append(e('div','cue'+(q.cue.length>6?' word':''),q.cue));
  if(q.auditory){listen(q.speech);const reveal=button('listen','Показать слово',()=>{reveal.textContent=q.speech;});root.append(reveal);if(!('speechSynthesis' in window)||window.LogoFeedback?.canSpeak?.()===false)reveal.textContent=q.speech;}else if(q.speech&&cfg.settings?.hints!==false)listen(q.speech);if(cfg.mode==='phrase'){phrase(q);return;}
@@ -71,7 +87,7 @@ function renderRound(){
  answers.setAttribute('data-count',String(options.length));if(options.some(o=>o.text.length>25))answers.classList.add('answers-text');
  if(cfg.id==='sound-train'&&illustrated)answers.classList.add('railway');
  for(const [index,o] of options.entries()){
-  const choose=()=>{if(locked)return;if(!o.correct){mistakes++;window.LogoFeedback?.answer(false);b.classList.remove('wrong');void b.offsetWidth;b.classList.add('wrong');feedback('Попробуй ещё раз!');return;}locked=true;window.LogoFeedback?.answer(true);b.classList.add('correct');if(drop){drop.classList.add('collected');drop.textContent='✓ '+o.text;}for(const el of answerButtons)el.disabled=true;feedback(q.success||'Верно! Проговори слово вслух.');next(rounds.length);};
+  const choose=()=>{if(locked)return;if(!o.correct){mistakes++;window.LogoFeedback?.answer(false);b.classList.remove('wrong');void b.offsetWidth;b.classList.add('wrong');feedback('Попробуй ещё раз!');return;}locked=true;window.LogoFeedback?.answer(true);b.classList.add('correct');if(drop){drop.classList.add('collected');drop.textContent='✓ '+o.text;}for(const el of answerButtons)el.disabled=true;feedback(q.success||'Верно! Проговори слово вслух.');afterAnswer(q);};
   const b=button('answer','',choose);if(drop)enableDrag(b,drop,choose);
   const art=cfg.settings?.mode!=='text'&&!q.hideOptionArt&&picture(o.text);if(art)b.append(art);else if(o.icon&&!illustrated&&!q.hideOptionArt&&cfg.settings?.mode!=='text')b.append(e('span','',o.icon));
   if(cfg.id==='sound-train'&&illustrated){const slots=e('span','wagon-slots');slots.setAttribute('aria-hidden','true');for(let i=0;i<3;i++)slots.append(e('i',i===index?'slot active':'slot'));b.append(slots);}
@@ -84,7 +100,7 @@ function phrase(q){
  const tray=e('div','word-tray'),tokens=e('div','tokens');let selected=[];const words=shuffle(q.words.map((text,index)=>({text,index})));
  if(cfg.interaction==='build'){tray.classList.add('build-tray');tokens.classList.add('build-tokens');}
  function token(item,fn){const b=button('token',item.text,fn);if(q.visual){const img=picture(item.text);if(img)b.append(img);}return b;}
- const repaint=()=>{tray.replaceChildren();for(const item of selected)tray.append(token(item,()=>{if(locked)return;selected=selected.filter(x=>x.index!==item.index);repaint();}));tokens.replaceChildren();for(const item of words){const b=token(item,()=>{if(locked)return;selected.push(item);repaint();if(selected.length!==q.words.length)return;if(selected.every((x,i)=>x.text===q.words[i])){locked=true;window.LogoFeedback?.answer(true);feedback('Отлично!');for(const n of [...tray.children,...tokens.children])n.disabled=true;next(rounds.length);}else{mistakes++;window.LogoFeedback?.answer(false);feedback('Попробуй изменить порядок.');}});b.disabled=locked||selected.some(x=>x.index===item.index);tokens.append(b);}};
+ const repaint=()=>{tray.replaceChildren();for(const item of selected)tray.append(token(item,()=>{if(locked)return;selected=selected.filter(x=>x.index!==item.index);repaint();}));tokens.replaceChildren();for(const item of words){const b=token(item,()=>{if(locked)return;selected.push(item);repaint();if(selected.length!==q.words.length)return;if(selected.every((x,i)=>x.text===q.words[i])){locked=true;window.LogoFeedback?.answer(true);feedback('Отлично!');for(const n of [...tray.children,...tokens.children])n.disabled=true;afterAnswer(q);}else{mistakes++;window.LogoFeedback?.answer(false);feedback('Попробуй изменить порядок.');}});b.disabled=locked||selected.some(x=>x.index===item.index);tokens.append(b);}};
  root.append(tray,tokens,e('div','game-feedback','Нажимай по порядку.'));root.lastChild.id='feedback';root.lastChild.setAttribute('role','status');repaint();
 }
 function memory(){root.replaceChildren();const items=shuffle(cfg.pairs.flatMap((p,index)=>[{...p,index},{...p,index}]));let first=null,pairs=0,busy=false;const generation=runId;root.append(e('h2','game-question','Найди две одинаковые карточки'));progress(0,cfg.pairs.length);const grid=e('div','memory-grid');const msg=e('div','game-feedback','Открой две карточки.');msg.setAttribute('role','status');root.append(grid,msg);function hide(b){b.replaceChildren(document.createTextNode('?'));b.classList.remove('revealed');b.setAttribute('aria-label','Закрытая карточка');}function reveal(b,p){b.replaceChildren(picture(p.word)||e('span','picture',p.icon),document.createTextNode(p.word));b.classList.add('revealed');b.setAttribute('aria-label',p.word);}items.forEach(p=>{const b=button('memory-card','?',()=>{if(busy||b.disabled||first?.b===b)return;reveal(b,p);if(!first){first={b,p};return;}const previous=first;first=null;if(previous.p.index===p.index){window.LogoFeedback?.answer(true);previous.b.disabled=b.disabled=true;previous.b.classList.add('matched');b.classList.add('matched');pairs++;progress(pairs,cfg.pairs.length);msg.textContent='Нашёл пару! Произнеси: '+p.word;if(pairs===cfg.pairs.length)root.append(button('next','Завершить',()=>finish(pairs)));}else{mistakes++;window.LogoFeedback?.answer(false);busy=true;msg.textContent='Эти карточки разные. Попробуй ещё.';timer=setTimeout(()=>{if(generation!==runId)return;hide(previous.b);hide(b);busy=false;},850);}});b.setAttribute('aria-label','Закрытая карточка');grid.append(b);});}

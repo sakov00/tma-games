@@ -90,6 +90,18 @@ function wordMetadata(word){const vowels=[...word].filter(x=>/[аеёиоуыэ�
 
 function exerciseShuffle(items,random=Math.random){const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function makeExercise(cfg,random=Math.random){
+ if(cfg.mode==='mission'){
+  if(!cfg.words?.length) throw Error('Нет слов для задания.');
+  const count=cfg.settings?.count || 5;
+  const rounds=[];
+  while(rounds.length<count){
+   for(const word of exerciseShuffle(cfg.words,random)){
+    if(rounds.length===count) break;
+    rounds.push({word});
+   }
+  }
+  return {rounds};
+ }
  const make=()=>makeExerciseBase(cfg,random);
  const result=make();
  if(!cfg.settings)return result;

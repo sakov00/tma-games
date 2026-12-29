@@ -1,0 +1,69 @@
+.mission {
+  color: #173c48;
+  margin: 12px auto;
+  max-width: 430px;
+  padding: 12px;
+  border-radius: 22px;
+  background: linear-gradient(160deg, #eff9fa, #d6efeb);
+}
+.mission-board, .mission-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  justify-content: center;
+}
+.mission [hidden] { display: none; }
+.mission-goal, .mission-route {
+  width: 100%;
+  margin: 6px 0 12px;
+  font-weight: 850;
+  font-size: clamp(17px, 5vw, 23px);
+  text-align: center;
+  letter-spacing: .06em;
+  overflow-wrap: anywhere;
+}
+.mission-controls { margin-top: 12px; }
+.mission-rule, .mission-rewards { margin: 0; width: 100%; text-align: center; }
+.mission-rewards { color: #774412; font-weight: 750; }
+.mission .mission-tile {
+  min-width: 44px;
+  min-height: 46px;
+  height: auto;
+  width: auto;
+  padding: 7px;
+  margin: 0;
+  background: #fff;
+  color: #15435b;
+  border: 1px solid #b9dcd4;
+  border-radius: 13px;
+  box-shadow: 0 3px #a4cec5;
+  font: 800 20px/1.2 system-ui, sans-serif;
+  text-transform: none;
+  touch-action: manipulation;
+  overflow-wrap: anywhere;
+}
+.mission .mission-tile:active { transform: translateY(2px); box-shadow: none; }
+.mission .mission-tile:focus-visible { outline: 3px solid #2646ab; }
+.mission .mission-tile.chosen, .mission .mission-tile.hero { background: #ffda7c; }
+.mission .mission-tile.planned { border: 2px dashed #176b70; background: #c3e9ff; }
+.mission .mission-tile:disabled { background: #b7efce; opacity: .8; }
+.mission .mission-controls button { background: #175c63; color: white; font-size: 17px; }
+.mission .dial { border-block: 4px solid #eba94c; }
+.mission-grid, .mission-pairs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+  gap: 5px;
+}
+.mission-grid .mission-tile { min-width: 0; padding: 0; }
+.mission-pairs { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.mission-pairs .mission-tile { font-size: 16px; }
+.mission-status { margin: 10px 0 0; text-align: center; font-weight: 650; }
+.mission-won { background: #cef5d8; }
+@media (prefers-reduced-motion:no-preference) {
+  .mission .hero, .mission .chosen { animation: mission-pop .19s ease-out; }
+  @keyframes mission-pop { from { transform: scale(.85); } to { transform: scale(1); } }
+}
+@media (max-width: 370px) {
+  .mission { padding: 6px; margin-inline: -6px; }
+  .mission-grid { gap: 3px; }
+}

@@ -1,0 +1,94 @@
+.club-app {
+  --ink: #203a35;
+  --muted: #4a635e;
+  --line: #d7e2d9;
+  --blue: #205548;
+  --paper: #f5f7f0;
+}
+.club-app [hidden] { display: none !important; }
+.club-app .app-shell { max-width: 1080px; padding-top: 16px; }
+.app-header {
+  position: sticky;
+  z-index: 20;
+  top: 0;
+  padding-top: env(safe-area-inset-top);
+  background: #f5f7f0;
+  border-bottom: 1px solid var(--line);
+}
+.app-header-inner {
+  max-width: 1080px;
+  margin: auto;
+  padding: 10px 18px 8px;
+  display: grid;
+  gap: 8px;
+}
+.app-header .brand { width: fit-content; }
+.app-header .brand-mark { width: 36px; height: 36px; font-size: 24px; }
+.app-nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-radius: 14px;
+  background: #e8eee6;
+  padding: 3px;
+  gap: 2px;
+}
+.app-nav a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  border-radius: 11px;
+  font-size: clamp(12px, 3.4vw, 15px);
+  font-weight: 720;
+  text-align: center;
+}
+.app-nav a[aria-current="page"] { color: white; background: var(--blue); }
+.club-app :focus-visible { outline: 2px solid #146753; outline-offset: 3px; }
+.app-status .auth-status { margin-top: 0; font-size: 13px; }
+.app-shell h1 { font-size: clamp(26px, 6vw, 40px); line-height: 1.12; letter-spacing: -.025em; margin: 0 0 9px; }
+.catalog-intro { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 14px 0 20px; }
+.catalog-intro p, .view-intro { margin: 0; color: var(--muted); max-width: 64ch; }
+.catalog-intro .demo-link, .profile-actions a { display: inline-flex; align-items: center; min-height: 44px; margin: 0; }
+.catalog-tools { padding: 12px; border: 1px solid var(--line); border-radius: 18px; background: #fff; }
+.catalog-tools .search { padding-block: 0; background: #f8faf6; }
+.catalog-tools-row { display: flex; gap: 10px; margin: 10px 0; }
+.catalog-tools-row label { display: grid; flex: 1; min-width: 0; gap: 4px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.catalog-tools-row select { width: 100%; min-height: 44px; padding: 4px 5px; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 9px; font: inherit; }
+.catalog-filters { border-top: 1px solid var(--line); }
+.catalog-filters summary, .plan-faq summary, .club-app .profile summary { cursor: pointer; min-height: 44px; padding-block: 11px; font-weight: 720; }
+.filter-group { padding: 7px 0; }
+.filter-group > span { display: block; font-size: 13px; font-weight: 750; color: var(--muted); margin-bottom: 4px; }
+.catalog-filters .filters { margin: 0; }
+.catalog-filters .filter, .app-shell .workspace-button { min-height: 44px; }
+.catalog-count { scroll-margin-top: 125px; color: var(--muted); font-weight: 730; font-variant-numeric: tabular-nums; margin: 16px 0 10px; }
+.club-app .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.club-app .game { min-width: 0; border-radius: 16px; box-shadow: none; padding: 7px; }
+.club-app .game p { font-size: 13px; }
+.club-app .game[data-game-id] .game-art { background: #e8eee6; height: auto; aspect-ratio: 3/1; }
+.club-app .game .game-art .art-object { transform: none; font-size: 24px; background: none; padding: 0; width: auto; height: auto; box-shadow: none; }
+.club-app .game button { min-height: 44px; overflow-wrap: anywhere; }
+.club-app .game-settings-link { display: grid; place-items: center; text-align: center; margin-top: 5px; }
+.club-app .game .age-tag { font-size: 12px; }
+.pagination { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin: 18px 0; text-align: center; font-size: 13px; color: var(--muted); }
+.club-app .profile { border-radius: 18px; padding: 16px; }
+.profile-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; margin: 16px 0 4px; }
+.profile-actions a:not(.primary) { text-decoration: underline; text-underline-offset: .2em; }
+#profile-feedback h2 { font-size: 17px; margin-top: 0; }
+.subscriptions .plan-grid { margin: 18px 0; align-items: stretch; }
+.subscriptions .plan { display: flex; flex-direction: column; padding: 16px; background: #fff; border-radius: 16px; }
+.subscriptions .plan h2 { margin: 0; font-size: 20px; }
+.subscriptions .plan .price { color: #205548; font-size: 19px; font-weight: 800; margin: 6px 0; }
+.subscriptions .plan .plan-count { color: var(--muted); margin: 0 0 10px; }
+.subscriptions .plan button { order: 1; margin-top: auto; min-height: 44px; }
+.plan-features { padding-left: 18px; margin: 6px 0 14px; }
+.plan-features li + li { margin-top: 5px; }
+.plan-faq { border-top: 1px solid var(--line); }
+.plan-faq p { color: var(--muted); margin: 0 0 14px; }
+.app-notice:not(:empty) { position: sticky; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 4; width: fit-content; margin: 14px auto 0; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: white; }
+@media (min-width: 650px) {
+  .app-header-inner { grid-template-columns: auto minmax(0, 420px); align-items: center; justify-content: space-between; padding-inline: 36px; }
+  .club-app .game-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .catalog-count { scroll-margin-top: 78px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.club-app) { scroll-behavior: auto; }
+}

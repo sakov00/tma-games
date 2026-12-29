@@ -1,9 +1,76 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f6f7ed"><title>ЛогоКлуб — играем со звуками</title><link rel="stylesheet" href="/styles.css?v=pro1"><script async src="https://telegram.org/js/telegram-web-app.js"></script></head>
-<body><main class="shell"><header class="top"><a class="brand" href="/" aria-label="ЛогоКлуб"><span class="brand-mark">Л</span><span>ЛогоКлуб<small>Играем со звуками</small></span></a><nav class="header-links"><a href="#profile" class="parent-link">Профиль</a><a href="#workspace" class="parent-link">Кабинет</a><a href="#parents" class="parent-link">Тарифы</a></nav></header>
-<section class="hero"><div class="hero-copy"><span class="eyebrow">Инструменты для специалистов</span><h1>Речевые упражнения<br>для занятий</h1><p>Игры для логопедов, дефектологов и сурдопедагогов. Выбирайте упражнения для индивидуальных и групповых занятий.</p><a class="primary" href="#free">Перейти к упражнениям</a> <a class="demo-link" href="/demo/">Играть без входа</a></div><div class="letter-art" aria-hidden="true"><i class="tile t1">Р</i><i class="tile t2">Л</i><i class="tile t3">С</i><i class="spark">✦</i><i class="spark second">✧</i></div></section>
-<div class="auth-status" role="status" id="status">Проверяем аккаунт…</div><button class="retry" id="retry" type="button" onclick="location.reload()" hidden>Повторить вход</button><section id="profile" class="profile" hidden aria-label="Мой профиль"><div class="profile-head"><div class="profile-avatar" id="account-avatar" aria-hidden="true">Л</div><div><h2 id="account-name">Мой профиль</h2><p id="account-handle"></p><p id="account-role"></p></div></div><div class="profile-membership"><div><span class="profile-label">Подписка</span><strong id="account-subscription"></strong><span id="account-expiry"></span></div><div><span class="profile-label">Доступные игры</span><strong id="account-access"></strong></div></div><details><summary>Данные аккаунта</summary><p id="account-id"></p></details><section id="admin-panel" hidden><h3>Панель администратора</h3><button type="button" class="retry" id="admin-refresh">Обновить статистику</button><p role="status" id="admin-stats"></p></section></section><div id="preview" hidden class="preview"><b>Локальный тест доступа</b><div id="preview-levels" class="filters"></div></div>
-<section id="workspace" class="workspace section" hidden><div class="section-heading"><h2>Кабинет специалиста</h2><button id="workspace-reload" type="button" class="workspace-button">Обновить</button></div><p id="workspace-status" role="status" aria-live="polite"></p><div class="workspace-selected"><span>Текущее занятие: <strong id="active-pupil">Без ученика</strong></span><button id="clear-pupil" type="button" class="workspace-button" hidden>Снять выбор</button></div><details open><summary>Мои ученики</summary><p class="workspace-muted">Используйте только псевдонимы, без ФИО и медицинских данных.</p><div id="pupil-list"></div><button id="add-pupil" type="button" class="workspace-button primary" hidden>Добавить ученика</button><div id="pupil-editor"></div></details><details><summary>Недавние игры</summary><div id="recent-list"></div></details><details><summary>Избранное</summary><div id="favorite-list"></div></details><details><summary>Мои подборки и шаблоны</summary><div id="collection-list"></div><button id="add-collection" type="button" class="workspace-button" hidden>Создать подборку</button><button id="add-template" type="button" class="workspace-button" hidden>Создать шаблон настроек</button><div id="collection-editor"></div></details><details><summary>30 готовых планов</summary><p class="workspace-muted">Подборки упражнений для специалиста, не диагностические программы.</p><div id="ready-plans"></div></details><details><summary>История занятий</summary><p id="workspace-stats" class="workspace-muted" hidden></p><button id="export-lessons" type="button" class="workspace-button" hidden>Скачать CSV</button><div id="lesson-history"></div></details></section><section class="catalog"><div class="section-heading"><h2>Каталог упражнений</h2><span id="count"></span></div><div class="filters" id="age-filters" aria-label="Возраст"></div><div class="filters" id="direction-filters" aria-label="Направление занятий"></div><div class="filters" id="tier-filters" aria-label="Уровень"></div><div class="filters" id="filters" aria-label="Фильтры звуков"></div><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Найти игру" aria-label="Найти игру"></label><label class="sort-label">Сортировка <select id="sort"><option value="default">По каталогу</option><option value="popular">По лайкам</option></select></label></section>
-<section id="free" class="section"><div class="section-heading"><h2>Бесплатные упражнения</h2><span>6 игр</span></div><div class="game-grid" id="free-games"></div></section>
-<section class="section"><div class="section-heading"><h2>Расширенный каталог</h2><span>По подписке</span></div><div class="game-grid" id="premium-games"></div></section>
-<section id="parents" class="parents section"><div class="section-heading"><h2>Тарифы для специалистов</h2></div><p>Тарифы на 30 дней с автопродлением. Каждый следующий уровень открывает игры предыдущих. Бесплатные игры доступны всегда.</p><div id="plans" class="plan-grid"></div><p id="notice" role="status"></p><p class="footnote">Игры для речевой практики, внимания и фонематического восприятия. Не оценивают правильность произношения и не заменяют занятия с логопедом. Подбирайте задания с учётом целей занятия.</p><p class="footnote">Условия и поддержка: /terms и /paysupport в боте.</p></section></main><script>setTimeout(function(){if(!window.logoClubStarted){document.getElementById("status").textContent="Не удалось загрузить каталог. Повторите вход или откройте бесплатные игры.";document.getElementById("retry").hidden=false;}},12000);</script><script src="/game-assets/art.js" defer></script><script src="/game-assets/feedback.js" defer></script><script src="/game-assets/workspace.js?v=pro1" defer></script><script src="/app.js?v=pro1" defer></script><noscript>Для полного каталога включите JavaScript. <a href="/demo/">Бесплатные игры</a>.</noscript></body></html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f7ed">
+  <title>ЛогоКлуб — речевые упражнения</title>
+  <link rel="stylesheet" href="/styles.css?v=pro1">
+  <link rel="stylesheet" href="/game-assets/catalog.css?v=2">
+  <script async src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body class="club-app">
+  <header class="app-header">
+    <div class="app-header-inner">
+      <a class="brand" href="#catalog" aria-label="ЛогоКлуб, каталог"><span class="brand-mark" aria-hidden="true">Л</span><span>ЛогоКлуб<small>Речевые упражнения</small></span></a>
+      <nav class="app-nav" aria-label="Разделы приложения">
+        <a id="nav-catalog" href="#catalog" aria-current="page">Игры</a>
+        <a id="nav-workspace" href="#workspace">Кабинет</a>
+        <a id="nav-profile" href="#profile">Профиль</a>
+        <a id="nav-parents" href="#parents">Подписки</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell app-shell">
+    <div class="app-status">
+      <div class="auth-status" role="status" id="status">Проверяем аккаунт…</div><button class="retry" id="retry" type="button" onclick="location.reload()" hidden>Повторить вход</button>
+      <div id="preview" hidden class="preview"><b>Локальный тест доступа</b><div id="preview-levels" class="filters"></div></div>
+    </div>
+    <section id="view-catalog" aria-labelledby="heading-catalog">
+      <div class="catalog-intro">
+        <div><h1 id="heading-catalog" tabindex="-1">Каталог игр</h1><p>Подберите упражнение по возрасту, речевой цели или звуку.</p></div>
+        <a class="demo-link" href="/demo/">Играть без входа</a>
+      </div>
+      <div class="catalog-tools">
+        <label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Например, «марсоход»" aria-label="Найти игру"></label>
+        <div class="catalog-tools-row">
+          <label>Доступ <select id="access-filter"><option value="all">Все игры</option><option value="available">Доступные мне</option><option value="free">Бесплатные</option><option value="premium">По подписке</option></select></label>
+          <label>Сортировка <select id="sort"><option value="default">По каталогу</option><option value="popular">По лайкам</option></select></label>
+        </div>
+        <details class="catalog-filters">
+          <summary>Фильтры игры <span id="filter-count"></span></summary>
+          <div class="filter-group"><span>Возраст</span><div class="filters" id="age-filters" aria-label="Возраст"></div></div>
+          <div class="filter-group"><span>Направление</span><div class="filters" id="direction-filters" aria-label="Направление занятий"></div></div>
+          <div class="filter-group"><span>Уровень</span><div class="filters" id="tier-filters" aria-label="Уровень"></div></div>
+          <div class="filter-group"><span>Звук</span><div class="filters" id="filters" aria-label="Фильтры звуков"></div></div>
+          <button type="button" class="workspace-button" id="reset-filters">Сбросить фильтры</button>
+        </details>
+      </div>
+      <p class="catalog-count" id="count" role="status" tabindex="-1"></p>
+      <div id="game-results" class="game-grid"></div>
+      <nav id="pagination" class="pagination" aria-label="Страницы каталога" hidden></nav>
+    </section>
+    <section id="view-workspace" aria-labelledby="heading-workspace" hidden>
+      <h1 id="heading-workspace" tabindex="-1">Кабинет специалиста</h1>
+      <p id="workspace-load" role="status"></p>
+      <button id="workspace-retry" type="button" class="workspace-button" hidden>Повторить загрузку</button>
+      <section id="workspace" class="workspace section" hidden><div class="section-heading"><h2>Мои занятия</h2><button id="workspace-reload" type="button" class="workspace-button">Обновить</button></div><p id="workspace-status" role="status" aria-live="polite"></p><div class="workspace-selected"><span>Текущее занятие: <strong id="active-pupil">Без ученика</strong></span><button id="clear-pupil" type="button" class="workspace-button" hidden>Снять выбор</button></div><details open><summary>Мои ученики</summary><p class="workspace-muted">Используйте только псевдонимы, без ФИО и медицинских данных.</p><div id="pupil-list"></div><button id="add-pupil" type="button" class="workspace-button primary" hidden>Добавить ученика</button><div id="pupil-editor"></div></details><details><summary>Недавние игры</summary><div id="recent-list"></div></details><details><summary>Избранное</summary><div id="favorite-list"></div></details><details><summary>Мои подборки и шаблоны</summary><div id="collection-list"></div><button id="add-collection" type="button" class="workspace-button" hidden>Создать подборку</button><button id="add-template" type="button" class="workspace-button" hidden>Создать шаблон настроек</button><div id="collection-editor"></div></details><details><summary>30 готовых планов</summary><p class="workspace-muted">Подборки упражнений для специалиста, не диагностические программы.</p><div id="ready-plans"></div></details><details><summary>История занятий</summary><p id="workspace-stats" class="workspace-muted" hidden></p><button id="export-lessons" type="button" class="workspace-button" hidden>Скачать CSV</button><div id="lesson-history"></div></details></section>
+    </section>
+    <section id="view-profile" aria-labelledby="heading-profile" hidden>
+      <h1 id="heading-profile" tabindex="-1">Профиль</h1>
+      <section id="profile" class="profile" hidden aria-label="Мой профиль"><div class="profile-head"><div class="profile-avatar" id="account-avatar" aria-hidden="true">Л</div><div><h2 id="account-name">Мой профиль</h2><p id="account-handle"></p><p id="account-role"></p></div></div><div class="profile-membership"><div><span class="profile-label">Подписка</span><strong id="account-subscription"></strong><span id="account-expiry"></span></div><div><span class="profile-label">Доступные игры</span><strong id="account-access"></strong></div></div><div class="profile-actions"><a class="primary" href="#parents">Посмотреть подписки</a><a href="#workspace">Открыть кабинет</a></div><details><summary>Данные аккаунта</summary><p id="account-id"></p></details><section id="admin-panel" hidden><h3>Панель администратора</h3><button type="button" class="retry" id="admin-refresh">Обновить статистику</button><p role="status" id="admin-stats"></p></section></section>
+      <section id="profile-feedback" class="profile" hidden><h2>Звук и вибрация</h2></section>
+    </section>
+    <section id="view-parents" class="subscriptions" aria-labelledby="heading-parents" hidden>
+      <h1 id="heading-parents" tabindex="-1">Подписки</h1>
+      <p class="view-intro">Игры каждого уровня дополняют предыдущий. Шесть бесплатных игр доступны при любом тарифе. Оплата списывается в Telegram Stars за 30 дней.</p>
+      <div id="plans" class="plan-grid"></div>
+      <details class="plan-faq"><summary>Как продлевается подписка?</summary><p>Telegram автоматически списывает стоимость тарифа каждые 30 дней, пока включено продление. Управлять продлением можно в разделе подписок Telegram.</p></details>
+      <details class="plan-faq"><summary>Когда можно сменить уровень?</summary><p>Новый уровень можно оформить после окончания текущего оплаченного периода. Срок и доступные игры показаны в профиле.</p></details>
+      <details class="plan-faq"><summary>Где получить помощь?</summary><p>Команда <code>/paysupport</code> в боте открывает информацию о поддержке. Условия подписки доступны по команде <code>/terms</code>.</p></details>
+    </section>
+    <p id="notice" role="status" class="app-notice"></p>
+  </main>
+  <script>setTimeout(function(){if(!window.logoClubStarted){document.getElementById("status").textContent="Не удалось загрузить каталог. Повторите вход или откройте бесплатные игры.";document.getElementById("retry").hidden=false;}},12000);</script><script src="/app.js?v=catalog2" defer></script><noscript>Для полного каталога включите JavaScript. <a href="/demo/">Бесплатные игры</a>.</noscript>
+</body>
+</html>

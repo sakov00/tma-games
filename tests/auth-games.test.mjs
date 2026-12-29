@@ -4,7 +4,15 @@ import {readFileSync,statSync,readdirSync} from 'node:fs';
 import {createContext,runInContext} from 'node:vm';
 import {games} from '../functions/utils/games.ts';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-const runtime=read('public/game-assets/dictionary.js')+'\n'+read('public/game-assets/art.js')+'\n'+read('public/game-assets/extra-exercises.js')+'\n'+read('public/game-assets/game.js');
+test('each game has a distinct title and description, with cumulative access by tier',()=>{
+ for(const field of ['name','description']){
+  assert.equal(new Set(games.map(game=>game[field])).size,126);
+ }
+ for(const [tier,count] of [6,46,86,126].entries()){
+  assert.equal(games.filter(game=>game.access==='free'||game.level<=tier).length,count);
+ }
+});
+const runtime=read('public/game-assets/missions.js')+'\n'+read('public/game-assets/dictionary.js')+'\n'+read('public/game-assets/art.js')+'\n'+read('public/game-assets/extra-exercises.js')+'\n'+read('public/game-assets/game.js');
 function node(tag='div',text=''){
  let own=text;const n={tag,className:'',children:[],style:{},disabled:false,attributes:{},append(...nodes){this.children.push(...nodes);},replaceChildren(...nodes){own='';this.children=[...nodes];},setAttribute(key,value){this.attributes[key]=value;},focus(){},click(){if(!this.disabled)this.onclick?.();}};
  Object.defineProperty(n,'textContent',{get(){return own+this.children.map(n=>n.textContent).join('');},set(x){own=String(x);this.children=[];}});
@@ -38,13 +46,19 @@ for(const g of games)test('complete '+g.id,()=>{
  }else{
   const rounds=runInContext('rounds',context);
   for(const q of rounds){
-   if(cfg.mode==='phrase'){
+   if(cfg.mode==='mission'){
+    solveMission(root, cfg, q);
+   }else if(cfg.mode==='phrase'){
     for(const word of q.words){const tokens=findClass(root,'tokens');tokens.children.find(b=>b.textContent===word&&!b.disabled).click();}
    }else{
     const options=findClass(root,'answers').children.map(group=>group.children[0]);
     const right=typeof q.options[q.correct]==='string'?q.options[q.correct]:q.options[q.correct].text;
     const wrong=options.find(b=>!b.textContent.endsWith(right));wrong.click();assert.match(findClass(root,'game-feedback').textContent,/ещё/);
     options.find(b=>b.textContent.endsWith(right)).click();
+   }
+   if(cfg.route){
+    findClass(root,'next').click();
+    solveMap(root,cfg.route);
    }
    findClass(root,'next').click();
   }
@@ -87,11 +101,11 @@ test('illustrated cards exist and every target generates distinct playable tasks
  }
 });
 
-test('60 games have the required free, paid and age distribution',()=>{assert.equal(games.length,60);assert.equal(new Set(games.map(g=>g.id)).size,60);for(const age of ['under10','10plus']){assert.equal(games.filter(g=>g.access==='free'&&g.age===age).length,3);for(const level of [1,2,3])assert.equal(games.filter(g=>g.access==='premium'&&g.age===age&&g.level===level).length,9);}for(const level of [1,2,3])assert.equal(games.filter(g=>g.access==='free'&&g.level===level).length,2);const art=read('public/game-assets/art.js');const c=createContext({});runInContext(art,c);for(const g of games){assert.ok(runInContext('speechGameArt.source('+JSON.stringify(g.cover)+')',c),g.id);const cfg=config(g);assert.equal(cfg.age,g.age);assert.equal(cfg.cover,g.cover);}});
+test('126 games have the required free, paid and age distribution',()=>{assert.equal(games.length,126);assert.equal(new Set(games.map(g=>g.id)).size,126);for(const age of ['under10','10plus']){assert.equal(games.filter(g=>g.access==='free'&&g.age===age).length,3);for(const level of [1,2,3])assert.equal(games.filter(g=>g.access==='premium'&&g.age===age&&g.level===level).length,20);}for(const level of [1,2,3])assert.equal(games.filter(g=>g.access==='free'&&g.level===level).length,2);const art=read('public/game-assets/art.js');const c=createContext({});runInContext(art,c);for(const g of games){assert.ok(runInContext('speechGameArt.source('+JSON.stringify(g.cover)+')',c),g.id);const cfg=config(g);assert.equal(cfg.age,g.age);assert.equal(cfg.cover,g.cover);}});
 
-test('all 60 catalog entries have unique, lightweight thematic JPEG artwork',()=>{const c=createContext({});runInContext(read('public/game-assets/art.js'),c);const paths=games.map(g=>runInContext('speechGameArt.cover('+JSON.stringify(g.id)+')',c));assert.equal(new Set(paths).size,60);for(const path of paths){assert.ok(path.startsWith('/game-assets/'));const data=readFileSync(new URL('../public'+path,import.meta.url));assert.equal(data.readUInt16BE(0),0xffd8,path);assert.ok(data.length<300*1024,path);}assert.ok(paths.reduce((sum,p)=>sum+statSync(new URL('../public'+p,import.meta.url)).size,0)<3*1024*1024);});
+test('all 126 catalog entries have unique, lightweight thematic JPEG artwork',()=>{const c=createContext({});runInContext(read('public/game-assets/art.js'),c);const paths=games.map(g=>runInContext('speechGameArt.cover('+JSON.stringify(g.id)+')',c));assert.equal(new Set(paths).size,126);for(const path of paths){assert.ok(path.startsWith('/game-assets/'));const data=readFileSync(new URL('../public'+path,import.meta.url));assert.equal(data.readUInt16BE(0),0xffd8,path);assert.ok(data.length<300*1024,path);}assert.ok(paths.reduce((sum,p)=>sum+statSync(new URL('../public'+p,import.meta.url)).size,0)<3*1024*1024);});
 
-test('all 60 games use the same visual stylesheet and complete, uncropped thematic art',()=>{const css=read('public/game-assets/illustrated.css');const expanded=read('public/game-assets/expanded.css');assert.match(css,/background:var\(--scene-bg\) center \/ contain no-repeat/);assert.match(expanded,/\.game-theme-art\{[^}]*object-fit:contain/);for(const g of games){const html=read(`public/games/${g.id}/index.html`);assert.ok(html.includes(`<body data-game="${g.id}"`),g.id);assert.ok(html.indexOf('/game-assets/illustrated.css')>html.indexOf('/game-assets/game.css'),g.id);assert.ok(html.indexOf('/game-assets/expanded.css')>html.indexOf('/game-assets/illustrated.css'),g.id);const {nodes,context}=boot(config(g));if(['sound-hunt','sound-train','phrase-builder'].includes(g.id)){assert.ok(findClass(nodes.play,'scene'),g.id);}else{const theme=findClass(nodes.panel,'game-theme');assert.ok(theme,g.id);const image=theme.children[0];assert.equal(image.tag,'img');assert.equal(image.src,runInContext('speechGameArt.cover(cfg.id)',context),g.id);assert.equal(image.alt,'');}}});
+test('all 126 games use the same visual stylesheet and complete, uncropped thematic art',()=>{const css=read('public/game-assets/illustrated.css');const expanded=read('public/game-assets/expanded.css');assert.match(css,/background:var\(--scene-bg\) center \/ contain no-repeat/);assert.match(expanded,/\.game-theme-art\{[^}]*object-fit:contain/);for(const g of games){const html=read(`public/games/${g.id}/index.html`);assert.ok(html.includes(`<body data-game="${g.id}"`),g.id);assert.ok(html.indexOf('/game-assets/illustrated.css')>html.indexOf('/game-assets/game.css'),g.id);assert.ok(html.indexOf('/game-assets/expanded.css')>html.indexOf('/game-assets/illustrated.css'),g.id);const {nodes,context}=boot(config(g));if(['sound-hunt','sound-train','phrase-builder'].includes(g.id)){assert.ok(findClass(nodes.play,'scene'),g.id);}else{const theme=findClass(nodes.panel,'game-theme');assert.ok(theme,g.id);const image=theme.children[0];assert.equal(image.tag,'img');assert.equal(image.src,runInContext('speechGameArt.cover(cfg.id)',context),g.id);assert.equal(image.alt,'');}}});
 
 test('all thematic banners are panoramic and displayed at the full available width',()=>{
  const c=createContext({});runInContext(read('public/game-assets/art.js'),c);
@@ -107,3 +121,81 @@ test('all thematic banners are panoramic and displayed at the full available wid
  }
  const css=read('public/game-assets/expanded.css');assert.match(css,/\.game-theme\{[^}]*width:100%;height:auto;aspect-ratio:3\/1/);assert.match(css,/\.game-theme-art\{[^}]*width:100%;height:auto;[^}]*object-fit:contain/);
 });
+function solveMission(root, cfg, q) {
+ const type = cfg.mechanic;
+ if (cfg.level === 3) return solveMap(root, type);
+ const board = findClass(root, 'mission-board');
+ const buttons = board.children;
+ const word = q.word.split(':').at(-1).toUpperCase();
+ if (type === 'pairs') {
+  while (buttons.some(b => !b.disabled)) {
+   const closed = buttons.filter(b => !b.disabled);
+   for (const other of closed.slice(1)) {
+    closed[0].click();
+    other.click();
+    if (closed[0].disabled) break;
+   }
+   assert.ok(closed[0].disabled);
+  }
+ } else if (type === 'swap') {
+  for (const [i, ch] of [...word].entries()) {
+   if (buttons[i].textContent === ch) continue;
+   buttons[i].click();
+   buttons.find((b,j) => j > i && b.textContent === ch).click();
+  }
+ } else if (type === 'dial') {
+  buttons.forEach((b,i) => {
+   for (let j = 0; j < 5 && b.textContent !== word[i]; j++) b.click();
+  });
+ } else if (type === 'trail') {
+  function search(path) {
+   if (path.length === word.length) return path;
+   for (const [index,b] of buttons.entries()) {
+    if (path.includes(index) || b.textContent !== word[path.length]) continue;
+    const last = path.at(-1);
+    if (last !== undefined && Math.abs(last%4-index%4)+Math.abs((last>>2)-(index>>2)) !== 1) continue;
+    const result = search([...path,index]);
+    if (result) return result;
+   }
+  }
+  for (const index of search([])) buttons[index].click();
+ } else {
+  if (type === 'flash') findClass(root,'mission-controls').children.find(b => b.textContent === 'Запомнил').click();
+  const slots = findClass(root,'mission').lastChild;
+  for (const [i, ch] of [...word].entries()) {
+   if (slots.textContent[i] !== '＿') continue;
+   buttons.find(b => b.textContent === ch && !b.disabled).click();
+  }
+ }
+ assert.ok(findClass(root,'mission-won'), cfg.id);
+}
+
+function solveMap(root, type) {
+ const cells = findClass(root,'mission-grid').children;
+ const controls = findClass(root,'mission-controls').children;
+ const click = text => controls.find(b => b.textContent === text).click();
+ for (let step = 0; step < 160; step++) {
+  if (findClass(root,'mission-won')) return;
+  if (type === 'fog') click('Карта');
+  const start = cells.findIndex(b => b.classList.contains('hero'));
+  const target = findClass(root,'mission-route').textContent.split(' · ')[1].trim();
+  const queue = [[start]];
+  const seen = new Set([start]);
+  let path;
+  while (queue.length) {
+   const candidate = queue.shift();
+   const pos = candidate.at(-1);
+   if ([target,'🔑'].includes(cells[pos].textContent)) { path = candidate; break; }
+   for (const next of [pos-5,pos+5,pos-1,pos+1]) {
+    if (seen.has(next) || !cells[next] || Math.abs(next%5-pos%5)>1 || cells[next].classList.contains('obstacle')) continue;
+    seen.add(next);
+    queue.push([...candidate,next]);
+   }
+  }
+  assert.ok(path, target);
+  if (cells[path[1]].classList.contains('closed')) click('Ждать');
+  cells[path[1]].click();
+  if (type === 'code') click('Пуск');
+ }
+ assert.fail('Map did not finish: '+type);
+}

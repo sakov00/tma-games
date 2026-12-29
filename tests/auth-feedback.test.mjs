@@ -8,7 +8,7 @@ function boot(saved=new Map(),session=new Map()){
  const storage=map=>({getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)});
  const node=()=>({dataset:{},children:[],attributes:{},setAttribute(k,v){this.attributes[k]=v;},append(el){this.children.push(el);}});
  const head={after:el=>controls.push(...el.children)};
- const doc={hidden:false,readyState:'complete',querySelector:()=>head,querySelectorAll:()=>controls,createElement:node,addEventListener:(k,fn)=>docEvents[k]=fn};
+ const doc={hidden:false,readyState:'complete',getElementById:()=>null,querySelector:()=>head,querySelectorAll:()=>controls,createElement:node,addEventListener:(k,fn)=>docEvents[k]=fn};
  class Audio{constructor(src){this.src=src;this.currentTime=0;this.duration=25;this.paused=true;this.events={};tracks.push(this);}addEventListener(k,fn){this.events[k]=fn;}play(){this.paused=false;return Promise.resolve();}pause(){this.paused=true;}}
  class AudioContext{constructor(){this.currentTime=0;this.destination={};}createOscillator(){return {frequency:{setValueAtTime(){}},connect(){},start(){tones.push('tone');},stop(){}};}createGain(){return {gain:{setValueAtTime(){},exponentialRampToValueAtTime(){}},connect(){}};}}
  const window={AudioContext,speechSynthesis:{cancel:()=>speechCancelled++},addEventListener:(k,fn)=>windowEvents[k]=fn};
