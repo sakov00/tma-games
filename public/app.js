@@ -9,7 +9,7 @@ const pageSize = 12;
 const views = ['catalog','workspace','profile','parents'];
 let page = 1;
 let view = 'catalog';
-let workspacePromise, workspaceCatalog, artPromise, feedbackPromise;
+let workspacePromise, workspaceCatalog, artPromise;
 const catalogStateKey = 'logo-catalog-v1';
 function restoreCatalogState() {
  try {
@@ -77,7 +77,8 @@ function card(game) {
    await auth();
    const current=games.find(item=>item.id===game.id);
    if (current?.enabled&&canPlay(current)) {
-    location.href=path+(current.sounds.includes(filter)?'?sound='+encodeURIComponent(filter):'');
+    const url=path+(current.sounds.includes(filter)?'?sound='+encodeURIComponent(filter):'');
+    if(!window.LogoGameHost?.open(url,current.name))location.href=url;
    } else openView('parents');
   } catch (error) {
    $('notice').textContent=error.message;
@@ -136,7 +137,7 @@ function ensureWorkspace() {
  workspaceCatalog = games;
  $('workspace-load').textContent='Загружаем занятия…';
  $('workspace-retry').hidden=true;
- workspacePromise=(window.LogoWorkspace ? Promise.resolve() : loadScript('/game-assets/workspace.js?v=pro1'))
+ workspacePromise=(window.LogoWorkspace ? Promise.resolve() : loadScript('/game-assets/workspace.js?v=music1'))
   .then(()=>window.LogoWorkspace.init(games))
   .then(result=>{
    $('workspace-load').textContent=result ? '' : 'Не удалось загрузить занятия.';
@@ -174,13 +175,7 @@ function renderView() {
   if (ready) ensureWorkspace();
   else $('workspace-load').textContent=authState==='error'?'Войдите через Telegram, чтобы открыть кабинет.':'Проверяем аккаунт…';
  }
- if (view==='profile' && ready && $('profile-feedback') && !feedbackPromise) {
-  $('profile-feedback').hidden=false;
-  feedbackPromise=loadScript('/game-assets/feedback.js?v=catalog2').catch(()=>{
-   $('profile-feedback').hidden=true;
-   feedbackPromise=null;
-  });
- }
+ if ($('profile-feedback')) $('profile-feedback').hidden=!ready||!window.LogoFeedback;
 }
 
 function openView(name) {
@@ -316,6 +311,7 @@ $('workspace-retry')?.addEventListener('click',()=>{
 });
 $('retry').onclick=()=>auth().catch(()=>{});
 window.addEventListener?.('hashchange',()=>syncView(true));
+if(window.LogoGameHost)window.LogoGameHost.onReturn=()=>{if(view!=='catalog')openView('catalog');};
 syncView();
 window.logoClubStarted=true;
 auth().catch(()=>{});

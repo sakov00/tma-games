@@ -30,4 +30,37 @@ test('master sound, music and vibration controls preserve independent settings a
  const b=boot(a.saved,a.session);assert.equal(b.feedback.canSpeak(),false);assert.equal(b.tracks.length,0);b.toggle('sound');assert.equal(b.feedback.canSpeak(),true);assert.equal(b.tracks.length,1);assert.equal(b.tracks[0].paused,false);b.tracks[0].events.loadedmetadata();assert.equal(b.tracks[0].currentTime,8);b.feedback.answer(true);assert.equal(b.tones.length,2);assert.equal(b.vibrations.length,0);
 });
 
+test('opening and closing a game reuses the already playing loop and shares its controls',()=>{
+ const app=boot();
+ app.tap();
+ const player=app.tracks[0];
+ player.currentTime=12;
+ const controls=[];
+ const element=()=>({dataset:{},children:[],textContent:'',setAttribute(){},append(node){this.children.push(node);}});
+ const game={
+  readyState:'complete',
+  getElementById:()=>({append:node=>controls.push(...node.children)}),
+  querySelector:()=>null,
+  querySelectorAll:()=>controls,
+  createElement:element,
+  addEventListener(){}
+ };
+ app.feedback.connect(game);
+ app.feedback.connect(game);
+ assert.equal(controls.length,3);
+ assert.equal(app.tracks.length,1);
+ assert.equal(player.currentTime,12);
+ assert.equal(player.paused,false);
+ const music=controls.find(button=>button.dataset.feedbackToggle==='music');
+ music.onclick();
+ assert.equal(player.paused,true);
+ assert.equal(app.controls.find(button=>button.dataset.feedbackToggle==='music').textContent,'Музыка: выкл');
+ music.onclick();
+ app.feedback.disconnect(game);
+ assert.equal(app.tracks.length,1);
+ assert.equal(player.currentTime,12);
+ assert.equal(player.paused,false);
+ assert.equal(player.loop,true);
+});
+
 test('music file exists, has MP3 frames and stays below 1 MB',()=>{const b=readFileSync(new URL('../public/game-assets/audio/background.mp3',import.meta.url));assert.ok(b.length>10000&&b.length<1024*1024);const start=b.subarray(0,3).toString()==='ID3'?10+((b[6]<<21)|(b[7]<<14)|(b[8]<<7)|b[9]):0;assert.ok(b.subarray(start,start+10000).some((n,i,arr)=>n===255&&(arr[i+1]&0xe0)===0xe0));});

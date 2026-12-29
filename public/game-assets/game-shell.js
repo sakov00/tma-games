@@ -21,6 +21,9 @@
    open.open=false;
    open.querySelector('summary')?.focus();
   });
+  try{
+   if(window.parent&&window.parent!==window&&window.parent.LogoGameHost?.join(window))return;
+  }catch{}
  }
  let initialized;
  function sync() {

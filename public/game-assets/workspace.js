@@ -49,7 +49,7 @@
  }
  function run(cfg,settings,action,runId,total=0,mistakes=0){if(guest()||!runId)return Promise.resolve(false);return request(action,{id:runId,gameId:cfg.id,pupilId:read('activePupil',null),settings:settings||(cfg.mode==='mission'?{...defaults,count:5}:defaults),total,mistakes}).then(()=>true).catch(()=>false);}
  function parse(value,fallback){try{return JSON.parse(value);}catch{return fallback;}}
- function launch(game,configure=false,custom){if(state&&game.access!=='free'&&game.level>state.tier){showStatus('Для этой игры нужен другой уровень.');return;}if(custom)write('settings:'+game.id,custom);location.href='/games/'+encodeURIComponent(game.id)+'/index.html'+(configure?'?configure=1':'');}
+ function launch(game,configure=false,custom){if(state&&game.access!=='free'&&game.level>state.tier){showStatus('Для этой игры нужен другой уровень.');return;}if(custom)write('settings:'+game.id,custom);const url='/games/'+encodeURIComponent(game.id)+'/index.html'+(configure?'?configure=1':'');if(!window.LogoGameHost?.open(url,game.name))location.href=url;}
  function showStatus(text){const n=$('workspace-status');if(n)n.textContent=text;}
  async function refresh(){if(loading)return loading;loading=request('list').then(s=>{state=s;if(read('activePupil',null)&&(s.tier<2||!s.pupils.some(p=>p.pupil_id===read('activePupil',null))))write('activePupil',null);render();return s;}).catch(err=>{showStatus(err.message);return null;}).finally(()=>loading=null);return loading;}
  async function mutate(action,data){try{await request(action,data);await refresh();showStatus('Изменения сохранены.');return true;}catch(err){showStatus(err.message);return false;}}
