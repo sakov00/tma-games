@@ -11,6 +11,9 @@
  }
 
  const defaults={music:true,sound:true,vibration:true};
+ const musicVolume=.50;
+ const speechMusicVolume=.025;
+ const effectBoost=2;
  let settings={...defaults};
  try{settings={...defaults,...JSON.parse(localStorage.getItem('logo-feedback')||'{}')};}catch{}
  const mounted=new WeakSet();
@@ -35,7 +38,7 @@
    oscillator.type='sine';
    oscillator.frequency.setValueAtTime(frequency,time);
    level.gain.setValueAtTime(.0001,time);
-   level.gain.exponentialRampToValueAtTime(gain,time+.012);
+   level.gain.exponentialRampToValueAtTime(gain*effectBoost,time+.012);
    level.gain.exponentialRampToValueAtTime(.0001,time+duration);
    oscillator.connect(level);
    level.connect(context.destination);
@@ -58,7 +61,7 @@
     music=new Audio('/game-assets/audio/background.mp3');
     music.loop=true;
     music.preload='none';
-    music.volume=.10;
+    music.volume=musicVolume;
     music.addEventListener('error',()=>{missing=true;refresh();});
     music.addEventListener('loadedmetadata',()=>{
      try{
@@ -77,9 +80,9 @@
  }
  function duck(){
   if(!music)return;
-  music.volume=.025;
+  music.volume=speechMusicVolume;
   clearTimeout(timer);
-  timer=setTimeout(()=>{if(music)music.volume=.10;},2500);
+  timer=setTimeout(()=>{if(music)music.volume=musicVolume;},2500);
  }
  function refresh(){
   for(const doc of [document,gameDocument]){
@@ -149,7 +152,7 @@
    try{doc.defaultView?.speechSynthesis?.cancel();}catch{}
    gameDocument=null;
    clearTimeout(timer);
-   if(music)music.volume=.10;
+   if(music)music.volume=musicVolume;
   }
  };
  document.addEventListener('visibilitychange',()=>{

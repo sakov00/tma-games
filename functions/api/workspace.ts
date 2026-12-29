@@ -12,7 +12,7 @@ function sanitizeSettings(v: any) {
  return { sound: typeof v?.sound === 'string' && /^[А-ЯЁ]$/.test(v.sound) ? v.sound : '',
   position: ['any','start','middle','end'].includes(v?.position) ? v.position : 'any',
   difficulty: ['easy','normal','hard'].includes(v?.difficulty) ? v.difficulty : 'normal',
-  count: number(v?.count,5,30) ? v.count : 10,
+  count: number(v?.count,2,30) ? v.count : 10,
   mode: ['picture','text','mixed'].includes(v?.mode) ? v.mode : 'mixed', hints: v?.hints !== false };
 }
 const invalid = () => json({error:'INVALID_WORKSPACE_REQUEST'},400);

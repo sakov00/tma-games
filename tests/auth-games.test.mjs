@@ -2,13 +2,13 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,statSync,readdirSync} from 'node:fs';
 import {createContext,runInContext} from 'node:vm';
-import {games} from '../functions/utils/games.ts';
+import {games, gameFamilies, gameMetadata} from '../functions/utils/games.ts';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('each game has a distinct title and description, with cumulative access by tier',()=>{
  for(const field of ['name','description']){
-  assert.equal(new Set(games.map(game=>game[field])).size,126);
+  assert.equal(new Set(games.map(game=>game[field])).size,186);
  }
- for(const [tier,count] of [6,46,86,126].entries()){
+ for(const [tier,count] of [6,66,126,186].entries()){
   assert.equal(games.filter(game=>game.access==='free'||game.level<=tier).length,count);
  }
 });
@@ -34,7 +34,59 @@ function boot(cfg){
 }
 const findClass=(r,cls)=>r.classList.contains(cls)?r:r.children.map(x=>findClass(x,cls)).find(Boolean);
 function config(game){const html=read('public/games/'+game.id+'/index.html');return JSON.parse(html.match(/<script type="application\/json" id="game-data">([\s\S]*?)<\/script>/)[1]);}
-for(const g of games)test('complete '+g.id,()=>{
+test('all 126 original games have a distinct playable scene and a valid vector prop',()=>{
+ const entries=runInContext(read('public/game-assets/scenarios.js')+'\nlegacyScenarios',createContext({}));
+ const old=games.filter(game=>config(game).mode!=='play');
+ const sheet=read('public/game-assets/play-art/world.svg');
+ assert.equal(old.length,126);
+ assert.deepEqual(Object.keys(entries).toSorted(),old.map(game=>game.id).toSorted());
+ const actions=new Set(['cargo','wagon','stage','album','evidence','launch','grow','join','route','stamp','switch','winch','gate','recipe','scan','trail','film','restore']);
+ const titles=new Set();
+ for(const game of games){
+  const html=read('public/games/'+game.id+'/index.html');
+  if(!entries[game.id]){
+   assert.doesNotMatch(html,/\/game-assets\/scenario-play\.js/);
+   continue;
+  }
+  const [action,title,targets,ending,icon]=entries[game.id];
+  assert.ok(actions.has(action)&&title&&ending,game.id);
+  assert.ok(targets.split(' / ').length>=(action==='route'?3:2),game.id);
+  assert.ok(sheet.includes('<symbol id="'+icon+'"'),game.id);
+  assert.match(html,/\/game-assets\/scenarios\.js/);
+  assert.match(html,/\/game-assets\/scenario-play\.js/);
+  assert.match(html,/\/game-assets\/scenario\.css/);
+  titles.add(title);
+ }
+ assert.equal(titles.size,126);
+});
+test('all games use the catalog family and each family has two complete new game configs',()=>{
+ assert.equal(Object.keys(gameFamilies).length,30);
+ const additions=new Map(Object.keys(gameFamilies).map(family=>[family,0]));
+ const types=new Set(['audio','one','listen','sort','dress','fill','swap','build','scene','recall','pairs','draw','route','queue','hidden','dials','rhythm','count','evidence']);
+ const assigned=new Set();
+ for(const game of games){
+  const {family,familyName}=gameMetadata(game);
+  assert.ok(family&&familyName,game.id);
+  assigned.add(family);
+  const cfg=config(game);
+  assert.equal(cfg.family,family,game.id);
+  assert.equal(cfg.familyName,familyName,game.id);
+  const html=read('public/games/'+game.id+'/index.html');
+  assert.match(html,/\/game-assets\/play\.js/);
+  assert.match(html,/\/game-assets\/play\.css/);
+  assert.match(read('public/game-assets/play-art/'+family+'.svg'),/^<svg /,family);
+  if(cfg.mode!=='play')continue;
+  assert.equal(cfg.name,game.name);
+  assert.ok(cfg.plays.length>=2&&cfg.finale,game.id);
+  for(const [type,prompt,answer] of cfg.plays){
+   assert.ok(types.has(type)&&prompt&&answer,game.id);
+  }
+  additions.set(family,additions.get(family)+1);
+ }
+ assert.equal(assigned.size,30);
+ assert.ok([...additions.values()].every(count=>count===2));
+});
+for(const g of games.filter(game=>config(game).mode!=='play'))test('complete '+g.id,()=>{
  const cfg=config(g);assert.equal(cfg.level,g.level);const {nodes,context,stepFrame}=boot(cfg);
  const root=nodes.play;assert.equal(nodes.title.textContent,g.name);
  if(cfg.mode==='memory'){
@@ -154,7 +206,7 @@ function solveActivity(root,q,stepFrame){
  }
 }
 
-test('generated sessions vary across seeds and have valid unique answers',()=>{const c=createContext({});runInContext(read('public/game-assets/dictionary.js')+'\n'+read('public/game-assets/extra-exercises.js'),c);const make=runInContext('makeExercise',c);const seed=n=>()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296;};for(const g of games){const cfg=config(g);for(const target of [undefined,...g.sounds]){const data={...cfg,...(target?{target}:{})};const a=make(data,seed(1)),b=make(data,seed(987654));assert.notEqual(JSON.stringify(a),JSON.stringify(b),g.id);if(a.rounds){assert.ok(a.rounds.length>=4,g.id);for(const q of a.rounds){if(q.options){assert.ok(q.correct>=0&&q.correct<q.options.length);assert.equal(new Set(q.options.map(x=>typeof x==='string'?x:x.text)).size,q.options.length);}}}else assert.ok(a.pairs.length>=4);}}});
+test('generated sessions vary across seeds and have valid unique answers',()=>{const c=createContext({});runInContext(read('public/game-assets/dictionary.js')+'\n'+read('public/game-assets/extra-exercises.js'),c);const make=runInContext('makeExercise',c);const seed=n=>()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296;};for(const g of games.filter(game=>config(game).mode!=='play')){const cfg=config(g);for(const target of [undefined,...g.sounds]){const data={...cfg,...(target?{target}:{})};const a=make(data,seed(1)),b=make(data,seed(987654));assert.notEqual(JSON.stringify(a),JSON.stringify(b),g.id);if(a.rounds){assert.ok(a.rounds.length>=4,g.id);for(const q of a.rounds){if(q.options){assert.ok(q.correct>=0&&q.correct<q.options.length);assert.equal(new Set(q.options.map(x=>typeof x==='string'?x:x.text)).size,q.options.length);}}}else assert.ok(a.pairs.length>=4);}}});
 
 test('expanded vocabulary contains at least ten times the initial 115 unique Russian words',()=>{const c=createContext({});runInContext(read('public/game-assets/dictionary.js'),c);const words=runInContext('exerciseWords.map(x=>x.word)',c);assert.ok(words.length>=5000);assert.equal(new Set(words).size,words.length);assert.ok(words.every(x=>/^[а-яё]+$/u.test(x)));});
 
@@ -195,11 +247,11 @@ test('illustrated cards exist and every target generates distinct playable tasks
  }
 });
 
-test('126 games have the required free, paid and age distribution',()=>{assert.equal(games.length,126);assert.equal(new Set(games.map(g=>g.id)).size,126);for(const age of ['under10','10plus']){assert.equal(games.filter(g=>g.access==='free'&&g.age===age).length,3);for(const level of [1,2,3])assert.equal(games.filter(g=>g.access==='premium'&&g.age===age&&g.level===level).length,20);}for(const level of [1,2,3])assert.equal(games.filter(g=>g.access==='free'&&g.level===level).length,2);const art=read('public/game-assets/art.js');const c=createContext({});runInContext(art,c);for(const g of games){assert.ok(runInContext('speechGameArt.source('+JSON.stringify(g.cover)+')',c),g.id);const cfg=config(g);assert.equal(cfg.age,g.age);assert.equal(cfg.cover,g.cover);}});
+test('186 games have the required free, paid and age distribution',()=>{assert.equal(games.length,186);assert.equal(new Set(games.map(g=>g.id)).size,186);for(const age of ['under10','10plus']){assert.equal(games.filter(g=>g.access==='free'&&g.age===age).length,3);for(const level of [1,2,3])assert.equal(games.filter(g=>g.access==='premium'&&g.age===age&&g.level===level).length,30);}for(const level of [1,2,3])assert.equal(games.filter(g=>g.access==='free'&&g.level===level).length,2);const art=read('public/game-assets/art.js');const c=createContext({});runInContext(art,c);for(const g of games){assert.ok(runInContext('speechGameArt.source('+JSON.stringify(g.cover)+')',c),g.id);const cfg=config(g);assert.equal(cfg.age,g.age);assert.equal(cfg.cover,g.cover);}});
 
-test('all 126 catalog entries have unique, lightweight thematic JPEG artwork',()=>{const c=createContext({});runInContext(read('public/game-assets/art.js'),c);const paths=games.map(g=>runInContext('speechGameArt.cover('+JSON.stringify(g.id)+')',c));assert.equal(new Set(paths).size,126);for(const path of paths){assert.ok(path.startsWith('/game-assets/'));const data=readFileSync(new URL('../public'+path,import.meta.url));assert.equal(data.readUInt16BE(0),0xffd8,path);assert.ok(data.length<300*1024,path);}assert.ok(paths.reduce((sum,p)=>sum+statSync(new URL('../public'+p,import.meta.url)).size,0)<3*1024*1024);});
+test('all 186 catalog entries have unique, lightweight thematic JPEG artwork',()=>{const c=createContext({});runInContext(read('public/game-assets/art.js'),c);const paths=games.map(g=>runInContext('speechGameArt.cover('+JSON.stringify(g.id)+')',c));assert.equal(new Set(paths).size,186);for(const path of paths){assert.ok(path.startsWith('/game-assets/'));const data=readFileSync(new URL('../public'+path,import.meta.url));assert.equal(data.readUInt16BE(0),0xffd8,path);assert.ok(data.length<300*1024,path);}assert.ok(paths.reduce((sum,p)=>sum+statSync(new URL('../public'+p,import.meta.url)).size,0)<5*1024*1024);});
 
-test('all 126 games use the same visual stylesheet and complete, uncropped thematic art',()=>{const css=read('public/game-assets/illustrated.css');const expanded=read('public/game-assets/expanded.css');assert.match(css,/background:var\(--scene-bg\) center \/ contain no-repeat/);assert.match(expanded,/\.game-theme-art\{[^}]*object-fit:contain/);for(const g of games){const html=read(`public/games/${g.id}/index.html`);assert.ok(html.includes(`<body data-game="${g.id}"`),g.id);assert.ok(html.indexOf('/game-assets/illustrated.css')>html.indexOf('/game-assets/game.css'),g.id);assert.ok(html.indexOf('/game-assets/expanded.css')>html.indexOf('/game-assets/illustrated.css'),g.id);const {nodes,context}=boot(config(g));if(['sound-hunt','sound-train','phrase-builder'].includes(g.id)){assert.ok(findClass(nodes.play,'scene'),g.id);}else{const theme=findClass(nodes.panel,'game-theme');assert.ok(theme,g.id);const image=theme.children[0];assert.equal(image.tag,'img');assert.equal(image.src,runInContext('speechGameArt.cover(cfg.id)',context),g.id);assert.equal(image.alt,'');}}});
+test('all 186 games use the same visual stylesheet and complete, uncropped thematic art',()=>{const css=read('public/game-assets/illustrated.css');const expanded=read('public/game-assets/expanded.css');assert.match(css,/background:var\(--scene-bg\) center \/ contain no-repeat/);assert.match(expanded,/\.game-theme-art\{[^}]*object-fit:contain/);for(const g of games){const html=read(`public/games/${g.id}/index.html`);assert.ok(html.includes(`<body data-game="${g.id}"`),g.id);assert.ok(html.indexOf('/game-assets/illustrated.css')>html.indexOf('/game-assets/game.css'),g.id);assert.ok(html.indexOf('/game-assets/expanded.css')>html.indexOf('/game-assets/illustrated.css'),g.id);const {nodes,context}=boot(config(g));if(['sound-hunt','sound-train','phrase-builder'].includes(g.id)){assert.ok(findClass(nodes.play,'scene'),g.id);}else{const theme=findClass(nodes.panel,'game-theme');assert.ok(theme,g.id);const image=theme.children[0];assert.equal(image.tag,'img');assert.equal(image.src,runInContext('speechGameArt.cover(cfg.id)',context),g.id);assert.equal(image.alt,'');}}});
 
 test('all thematic banners are panoramic and displayed at the full available width',()=>{
  const c=createContext({});runInContext(read('public/game-assets/art.js'),c);

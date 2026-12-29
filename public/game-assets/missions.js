@@ -13,14 +13,14 @@ function playMission(q, complete) {
  const tools = e('div', 'mission-controls');
  playfield.append(area);
  let done = false;
- function win() {
+ function win(outcome) {
   if (done) return;
   done = true;
   locked = true;
   window.LogoFeedback?.answer(true);
   area.classList.add('mission-won');
   message.textContent = 'Готово! Проговори: ' + answer.toLowerCase();
-  complete();
+  complete(outcome);
  }
  function miss(text) {
   mistakes++;
@@ -148,15 +148,42 @@ function playMission(q, complete) {
    }
    steps.push(index);
    b.classList.add('chosen');
+   paintTrail();
    message.textContent = steps.map(i => choices[i]).join(' · ');
-   if (steps.length === letters.length) win();
+   if (steps.length === letters.length) win({trace:steps.map(cell=>({cell,label:choices[cell]})),columns:4});
   }));
   board.addEventListener('keydown',event=>moveGridFocus(board,event));
+  if(typeof cataloguePlay!=='undefined'){
+   board.classList.add('mission-draw-trail');
+   let drawing=false;
+   board.addEventListener('pointerdown',event=>{
+    if(event.button!==0||done||!trail.includes(event.target))return;
+    drawing=true;
+    board.setPointerCapture(event.pointerId);
+    event.target.click();
+   });
+   board.addEventListener('pointermove',event=>{
+    if(!drawing||done)return;
+    const tile=document.elementFromPoint(event.clientX,event.clientY);
+    const index=trail.indexOf(tile);
+    const last=steps.at(-1);
+    if(index>=0&&last!==undefined&&neighbors(last,index,4)&&choices[index]===letters[steps.length])tile.click();
+   });
+   for(const name of ['pointerup','pointercancel','lostpointercapture'])board.addEventListener(name,()=>{drawing=false;});
+  }
   if(difficulty==='easy')trail[cells[0]].classList.add('mission-trail-start');
   control('Отменить шаг', () => {
    if (steps.length) board.children[steps.pop()].classList.remove('chosen');
+   paintTrail();
    message.textContent = steps.map(i => choices[i]).join(' · ');
   });
+  function paintTrail(){
+   if(typeof cataloguePlay==='undefined')return;
+   for(const [index,tile] of trail.entries()){
+    const position=steps.indexOf(index);
+    tile.dataset.trail=position<0?'':String(position+1);
+   }
+  }
   return;
  }
  let missing = letters.map((ch, i) => i);

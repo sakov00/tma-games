@@ -72,6 +72,8 @@
 .filter-group { padding: 7px 0; }
 .filter-group > span { display: block; font-size: 13px; font-weight: 750; color: var(--muted); margin-bottom: 4px; }
 .catalog-filters .filters { margin: 0; }
+.catalog-family-filter { display: grid; gap: .35rem; max-width: 24rem; margin-block: .65rem; }
+.catalog-family-filter select { min-height: 44px; max-width: 100%; }
 .catalog-filters .filter, .app-shell .workspace-button { min-height: 44px; }
 .catalog-count { scroll-margin-top: calc(var(--app-header-offset, 125px) + var(--app-safe-top)); color: var(--muted); font-weight: 730; font-variant-numeric: tabular-nums; margin: 16px 0 10px; }
 .club-app .game-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

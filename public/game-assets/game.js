@@ -50,7 +50,41 @@ function scene(q,parent){
 function say(text){if(window.LogoFeedback?.canSpeak?.()===false)return;window.LogoFeedback?.duck();if(!('speechSynthesis' in window)||typeof SpeechSynthesisUtterance==='undefined')return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ru-RU';const voice=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith('ru'));if(voice)u.voice=voice;u.rate=.8;speechSynthesis.speak(u);}catch{}}
 function listen(text,parent){if(!text||!('speechSynthesis' in window))return;parent.append(button('listen','🔊 Слушать',()=>say(text)));}
 function progress(n,total){$('counter').textContent=n+' из '+total;$('bar').style.width=(n/total*100)+'%';}
-function finish(total){locked=true;root.replaceChildren();progress(total,total);const box=e('div','finish');box.append(e('div','celebrate','🎉'),e('h2','','Молодец!'),e('p','','Ты выполнил все '+total+' заданий.'),e('p','',`Ошибочных попыток: ${mistakes}`),button('restart','Играть ещё',start));const back=e('a','back','В каталог игр');back.href=guestDemo?'/demo/':'/#catalog';back.setAttribute('data-game-return','');box.append(back);root.append(box);if(window.LogoWorkspace&&!guestDemo&&sessionId){const status=e('p','caption','Сохраняем результат…');status.setAttribute('role','status');box.append(status);const finishedId=sessionId,finishedMistakes=mistakes,finishedSettings=cfg.settings;const save=()=>window.LogoWorkspace.run(cfg,finishedSettings,'finish',finishedId,total,finishedMistakes).then(ok=>{status.textContent=ok?'Результат сохранён в кабинете.':'Не удалось сохранить результат.';if(!ok)status.append(button('listen','Повторить сохранение',save));});save();}}
+function finish(total){
+ locked=true;
+ root.replaceChildren();
+ progress(total,total);
+ const box=e('div','finish');
+ if(typeof cataloguePlay!=='undefined'&&cfg.family)box.append(cataloguePlay.visual(cfg.family,'play-finish-art'));
+ else box.append(e('div','celebrate','🎉'));
+ box.append(e('h2','','Молодец!'),e('p','','Ты выполнил все '+total+' заданий.'),e('p','',`Ошибочных попыток: ${mistakes}`));
+ if(typeof legacyScenePlay!=='undefined'){
+  const sceneRecap=legacyScenePlay.recap(sceneResults,cfg);
+  if(sceneRecap)box.append(sceneRecap);
+ }
+ if(typeof cataloguePlay!=='undefined'){
+  const gallery=cataloguePlay.resultGallery(currentExercise);
+  if(gallery)box.append(gallery);
+ }
+ box.append(button('restart','Новый набор',()=>start()));
+ if(currentExercise)box.append(button('activity-control','Повторить этот набор',()=>start(currentExercise)));
+ const back=e('a','back','В каталог игр');
+ back.href=guestDemo?'/demo/':'/#catalog';
+ back.setAttribute('data-game-return','');
+ box.append(back);
+ root.append(box);
+ if(window.LogoWorkspace&&!guestDemo&&sessionId){
+  const status=e('p','caption','Сохраняем результат…');
+  status.setAttribute('role','status');
+  box.append(status);
+  const finishedId=sessionId,finishedMistakes=mistakes,finishedSettings=cfg.settings;
+  const save=()=>window.LogoWorkspace.run(cfg,finishedSettings,'finish',finishedId,total,finishedMistakes).then(ok=>{
+   status.textContent=ok?'Результат сохранён в кабинете.':'Не удалось сохранить результат.';
+   if(!ok)status.append(button('listen','Повторить сохранение',save));
+  });
+  save();
+ }
+}
 function next(total){
  solved++;
  progress(solved,total);
@@ -149,10 +183,27 @@ function connectTileDrag(item,destinations,onDrop,hasItem=()=>true) {
  },true);
 }
 
-let rounds=[],activityCleanup=null;
+let rounds=[],activityCleanup=null,currentExercise,sceneResults=[];
 function stopActivity(){activityCleanup?.();activityCleanup=null;}
+function completeRound(question){
+ if(typeof legacyScenePlay==='undefined'||!legacyScenarios[cfg.id]){
+  next(rounds.length);
+  return;
+ }
+ stopActivity();
+ locked=false;
+ roundFrame('Готово! Примени результат','scenario');
+ legacyScenePlay.render(cfg,question,playfield,result=>{
+  locked=true;
+  sceneResults.push(result);
+  next(rounds.length);
+ });
+}
 function afterAnswer(q) {
- if (!cfg.route) { next(rounds.length); return; }
+ if(typeof legacyScenePlay==='undefined'&&typeof cataloguePlay!=='undefined'&&cfg.family==='stage'&&q.words){
+  playfield.append(cataloguePlay.performance(q.words.join(' '),q.cueArt));
+ }
+ if (!cfg.route) { completeRound(q); return; }
  const option = q.options?.[q.correct];
  const answer = q.words?.join(cfg.id === 'word-composition' || cfg.id === 'syllable-castle' ? '' : ' ') || option?.text || option || '';
  const words = String(answer).match(/[а-яё]+/giu) || [];
@@ -162,7 +213,7 @@ function afterAnswer(q) {
   stopActivity();
   locked=false;
   roundFrame('Собери слово по пути к флагу','mission');
-  playMission({word, route:cfg.route}, () => next(rounds.length));
+  playMission({word, route:cfg.route}, outcome => completeRound(outcome?{...q,...outcome}:q));
  }));
 }
 function renderRound(){
@@ -170,8 +221,19 @@ function renderRound(){
  const q=rounds[round];
  const brief=roundFrame(q.prompt||cfg.prompt,cfg.mode);
  progress(solved,rounds.length);
+ if(typeof cataloguePlay!=='undefined'){
+  if(q.play){cataloguePlay.render(q.play,playfield,()=>completeRound(q));return;}
+  cataloguePlay.familyMarker(brief);
+  if(cfg.id==='sound-delivery'){
+   const label=option=>typeof option==='string'?option:option.text;
+   const expected=label(q.options[q.correct]);
+   const others=shuffle(q.options.filter((_,index)=>index!==q.correct)).slice(0,2).map(label);
+   cataloguePlay.render(['one',q.prompt,expected,others.join(',')],playfield,()=>completeRound(q));
+   return;
+  }
+ }
  if(cfg.mode==='mission'){
-  playMission(q,()=>next(rounds.length));
+  playMission(q,outcome=>completeRound(outcome?{...q,...outcome}:q));
   return;
  }
  if(cfg.interaction==='path')questPath(rounds.length,brief);
@@ -181,6 +243,15 @@ function renderRound(){
  if(clue.children.length)brief.append(clue);
  if(q.auditory){listen(q.speech,brief);const reveal=button('listen','Показать слово',()=>{reveal.textContent=q.speech;});brief.append(reveal);if(!('speechSynthesis' in window)||window.LogoFeedback?.canSpeak?.()===false)reveal.textContent=q.speech;}else if(q.speech&&cfg.settings?.hints!==false)listen(q.speech,brief);
  if(q.words){phrase(q,isMemorySequence?clue:null);return;}
+ if(typeof cataloguePlay!=='undefined'){
+  const entry=cataloguePlay.legacyEntry(q);
+  if(entry){
+   if(cfg.id==='last-letter')brief.querySelector('.game-question').textContent='Продолжи цепочку от последней буквы слова';
+   if(cfg.id==='word-length')brief.querySelector('.game-question').textContent='Выстрой слова от короткого к длинному';
+   cataloguePlay.render(entry,playfield,()=>afterAnswer(q));
+   return;
+  }
+ }
  playActivity(q,()=>afterAnswer(q));
 }
 function phrase(q,clue){
@@ -360,6 +431,7 @@ function memoryDeck(board,deck,status,onPair,onDone,{cardClass,artClass,onStart}
 }
 function memory(){
  const brief=roundFrame('Найди две одинаковые карточки','memory');
+ if(typeof cataloguePlay!=='undefined')cataloguePlay.familyMarker(brief);
  const total=cfg.pairs.length;
  const items=shuffle(cfg.pairs.flatMap((p,pair)=>[
   {text:p.word,icon:p.icon,pair},{text:p.word,icon:p.icon,pair}
@@ -375,12 +447,49 @@ function memory(){
  const peek=memoryDeck(grid,items,msg,(found)=>{
   progress(found,total);
   score.textContent='Пары '+found+' из '+total;
- },total=>playfield.append(button('next','Завершить',()=>finish(total))),{
+ },total=>{
+  const close=()=>playfield.append(button('next','Завершить',()=>finish(total)));
+  if(typeof legacyScenePlay==='undefined'||!legacyScenarios[cfg.id]){close();return;}
+  locked=false;
+  roundFrame('Отправь найденные пары в коллекцию','scenario');
+  legacyScenePlay.render(cfg,{pairs:cfg.pairs},playfield,result=>{
+   locked=true;
+   sceneResults.push(result);
+   close();
+  });
+ },{
   cardClass:'memory-card',artClass:'object-art',onStart:()=>{if(hint)hint.disabled=true;}
  });
  if(hint)brief.append(hint);
 }
-function start(){stopActivity();if(timer!==null)clearTimeout(timer);runId++;round=0;solved=0;mistakes=0;locked=false;let generated;try{generated=makeExercise(cfg);if(!generated.pairs?.length&&!generated.rounds?.length)throw Error('Для этих параметров нет заданий.');}catch(err){root.replaceChildren(e('p','game-feedback',err.message||'Измените настройки упражнения.'));return;}sessionId=window.LogoWorkspace?.newRun();if(sessionId&&!guestDemo)window.LogoWorkspace.run(cfg,cfg.settings,'start',sessionId);if(cfg.mode==='memory'){cfg.pairs=generated.pairs;memory();return;}rounds=shuffle(generated.rounds);renderRound();}
+function start(replay){
+ stopActivity();
+ if(timer!==null)clearTimeout(timer);
+ runId++;
+ round=0;
+ solved=0;
+ mistakes=0;
+ sceneResults=[];
+ locked=false;
+ try{
+  const hasAuthoredRounds=typeof cataloguePlay!=='undefined'&&Array.isArray(cfg.plays);
+  const generated=replay||(hasAuthoredRounds?{rounds:cataloguePlay.rounds(cfg)}:makeExercise(cfg));
+  if(!generated.pairs?.length&&!generated.rounds?.length)throw Error('Для этих параметров нет заданий.');
+  currentExercise=generated.pairs?{pairs:generated.pairs}:{rounds:replay?generated.rounds:shuffle(generated.rounds)};
+ }catch(err){
+  root.replaceChildren(e('p','game-feedback',err.message||'Измените настройки упражнения.'));
+  return;
+ }
+ sessionId=window.LogoWorkspace?.newRun();
+ if(sessionId&&!guestDemo)window.LogoWorkspace.run(cfg,cfg.settings,'start',sessionId);
+ if(currentExercise.pairs){
+  cfg.pairs=currentExercise.pairs;
+  memory();
+  return;
+ }
+ rounds=currentExercise.rounds;
+ renderRound();
+}
 const panel=document.querySelector?.('.game-panel');panel?.setAttribute('data-age',cfg.age||'under10');const theme=artwork?.cover(cfg.id);if(panel&&theme&&!illustrated){const frame=e('figure','game-theme');const img=e('img','game-theme-art');img.src=theme;img.alt='';img.decoding='async';img.draggable=false;img.onerror=()=>{frame.hidden=true;};frame.append(img);panel.prepend(frame);}$('title').textContent=cfg.name;$('stars').textContent='★'.repeat(cfg.level);
 const mode=$('word-mode');
 if(pictureMode&&mode){

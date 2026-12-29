@@ -26,11 +26,13 @@
   const sound=select([['','По умолчанию'],...(cfg.sounds||[]).map(x=>[x,x])],s.sound);
   const position=select([['any','Любая'],['start','В начале'],['middle','В середине'],['end','В конце']],s.position);
   const difficulty=select([['easy','Лёгкая'],['normal','Средняя'],['hard','Сложная']],s.difficulty);
-  const count=select([5,10,15,20,25,30].map(n=>[String(n),String(n)]),String(s.count));
+  const authored=cfg.plays?.length||0;
+  const counts=authored&&authored<5?[authored,5,10,15,20,25,30]:[5,10,15,20,25,30];
+  const count=select(counts.map(n=>[String(n),String(n)]),String(counts.includes(s.count)?s.count:counts[0]));
   const mode=select([['mixed','Смешанный'],['picture','Картинки'],['text','Слова']],s.mode);
   const hints=make('input');hints.type='checkbox';hints.checked=s.hints;
-  const targetMode=cfg.id==='sound-hunt'||cfg.id==='sound-train'||cfg.mechanic?.startsWith('target-');
-  if(cfg.sounds?.length&&cfg.id!=='sound-compare')form.append(field('Буква',sound));if(targetMode)form.append(field('Позиция буквы',position),field('Материал',mode));
+  const targetMode=!authored&&(cfg.id==='sound-hunt'||cfg.id==='sound-train'||cfg.mechanic?.startsWith('target-'));
+  if(cfg.sounds?.length&&cfg.id!=='sound-compare')form.append(field(authored?'Звуковой материал':'Буква',sound));if(targetMode)form.append(field('Позиция буквы',position),field('Материал',mode));
   form.append(field('Сложность',difficulty));if(cfg.mode!=='memory')form.append(field('Число заданий',count));else form.append(make('p','workspace-muted','Количество пар зависит от сложности.'));
   form.append(field('Показывать подсказки',hints));const apply=make('button','workspace-button primary','Начать с настройками');apply.type='submit';form.append(apply);
   form.onsubmit=event=>{event.preventDefault();const result={sound:sound.value,position:targetMode?position.value:'any',difficulty:difficulty.value,count:Number(count.value),mode:targetMode?mode.value:'mixed',hints:hints.checked};onApply(result);};return form;
@@ -42,12 +44,12 @@
   const summary=make('summary','',mount?'⚙':'Настройки упражнения');
   summary.setAttribute('aria-label','Настройки упражнения');
   summary.title='Настройки упражнения';
-  details.append(summary,settingsForm(cfg,next=>{write('settings:'+cfg.id,next);onApply(next);details.open=false;},settings(cfg)||{sound:cfg.target||'',count:cfg.mode==='mission'?5:10}));
+  details.append(summary,settingsForm(cfg,next=>{write('settings:'+cfg.id,next);onApply(next);details.open=false;},settings(cfg)||{sound:cfg.target||'',count:cfg.plays?.length||(cfg.mode==='mission'?5:10)}));
   if(new URLSearchParams(location.search).get('configure')==='1')details.open=true;
   if(mount)mount.append(details);
   else $('title')?.after(details);
  }
- function run(cfg,settings,action,runId,total=0,mistakes=0){if(guest()||!runId)return Promise.resolve(false);return request(action,{id:runId,gameId:cfg.id,pupilId:read('activePupil',null),settings:settings||(cfg.mode==='mission'?{...defaults,count:5}:defaults),total,mistakes}).then(()=>true).catch(()=>false);}
+ function run(cfg,settings,action,runId,total=0,mistakes=0){if(guest()||!runId)return Promise.resolve(false);return request(action,{id:runId,gameId:cfg.id,pupilId:read('activePupil',null),settings:settings||{...defaults,count:cfg.plays?.length||(cfg.mode==='mission'?5:10)},total,mistakes}).then(()=>true).catch(()=>false);}
  function parse(value,fallback){try{return JSON.parse(value);}catch{return fallback;}}
  function launch(game,configure=false,custom){if(state&&game.access!=='free'&&game.level>state.tier){showStatus('Для этой игры нужен другой уровень.');return;}if(custom)write('settings:'+game.id,custom);const url='/games/'+encodeURIComponent(game.id)+'/index.html'+(configure?'?configure=1':'');if(!window.LogoGameHost?.open(url,game.name))location.href=url;}
  function showStatus(text){const n=$('workspace-status');if(n)n.textContent=text;}

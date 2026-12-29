@@ -11,6 +11,7 @@ let page = 1;
 let view = 'catalog';
 let workspacePromise, workspaceCatalog, artPromise;
 const catalogStateKey = 'logo-catalog-v1';
+let familyFilter='all', familyCatalog;
 function restoreCatalogState() {
  try {
   const saved=JSON.parse(window.sessionStorage.getItem(catalogStateKey));
@@ -20,6 +21,7 @@ function restoreCatalogState() {
   ageFilter=saved.ageFilter||ageFilter;
   directionFilter=saved.directionFilter||directionFilter;
   tierFilter=saved.tierFilter||tierFilter;
+  familyFilter=saved.familyFilter||'all';
   $('search').value=saved.search||'';
   const filters=document.querySelector?.('.catalog-filters');
   if (filters) filters.open=saved.filtersOpen===true;
@@ -32,7 +34,7 @@ function restoreCatalogState() {
 function saveCatalogState() {
  try {
   window.sessionStorage.setItem(catalogStateKey,JSON.stringify({
-   page,filter,ageFilter,directionFilter,tierFilter,search:$('search').value,
+   page,filter,ageFilter,directionFilter,tierFilter,familyFilter,search:$('search').value,
    sort:$('sort').value,'access-filter':$('access-filter')?.value,
    filtersOpen:document.querySelector?.('.catalog-filters')?.open
   }));
@@ -137,7 +139,7 @@ function ensureWorkspace() {
  workspaceCatalog = games;
  $('workspace-load').textContent='Загружаем занятия…';
  $('workspace-retry').hidden=true;
- workspacePromise=(window.LogoWorkspace ? Promise.resolve() : loadScript('/game-assets/workspace.js?v=music1'))
+ workspacePromise=(window.LogoWorkspace ? Promise.resolve() : loadScript('/game-assets/workspace.js?v=play186a'))
   .then(()=>window.LogoWorkspace.init(games))
   .then(result=>{
    $('workspace-load').textContent=result ? '' : 'Не удалось загрузить занятия.';
@@ -164,7 +166,7 @@ function renderView() {
  }
  if (view==='catalog') {
   if (!artPromise && typeof speechGameArt==='undefined' && document.head) {
-   artPromise=loadScript('/game-assets/art.js?v=play2').then(()=>{
+   artPromise=loadScript('/game-assets/art.js?v=play186a').then(()=>{
     if (ready) renderCatalog();
    }).catch(()=>{artPromise=null;});
   }
@@ -202,6 +204,15 @@ function resetCatalogPage() {
 function renderCatalog() {
  if (view!=='catalog') return;
  renderFilters();
+ const familySelect=$('family-filter');
+ if(familySelect&&familyCatalog!==games){
+  familyCatalog=games;
+  const families=new Map(games.filter(game=>game.family&&game.familyName).map(game=>[game.family,game.familyName]));
+  const option=(value,label)=>{const item=el('option','',label);item.value=value;return item;};
+  familySelect.replaceChildren(option('all','Все механики'),...[...families].sort((a,b)=>a[1].localeCompare(b[1],'ru')).map(([id,name])=>option(id,name)));
+  if(ready&&!families.has(familyFilter))familyFilter='all';
+  familySelect.value=familyFilter;
+ }
  const query=$('search').value.trim().toLocaleLowerCase('ru');
  const access=$('access-filter')?.value || 'all';
  const list=games.filter(g=>
@@ -209,8 +220,9 @@ function renderCatalog() {
   (ageFilter==='all'||g.age===ageFilter||g.ageBands?.includes(ageFilter)) &&
   (directionFilter==='all'||g.direction===directionFilter) &&
   (tierFilter==='all'||String(g.level)===tierFilter) &&
+  (familyFilter==='all'||g.family===familyFilter) &&
   (filter==='Все'||(filter==='Лексика'&&!g.sounds.length)||g.sounds.includes(filter)) &&
-  (!query||[g.name,g.description,...g.sounds].join(' ').toLocaleLowerCase('ru').includes(query))
+  (!query||[g.name,g.description,g.familyName,...g.sounds].join(' ').toLocaleLowerCase('ru').includes(query))
  );
  if($('sort').value==='popular')list.sort((a,b)=>(b.likes||0)-(a.likes||0));
  else list.sort((a,b)=>Number(b.access==='free')-Number(a.access==='free'));
@@ -221,7 +233,7 @@ function renderCatalog() {
  }
  const start=(page-1)*pageSize;
  $('count').textContent=ready?(list.length ? (start+1)+'–'+Math.min(start+pageSize,list.length)+' из '+list.length : 'Ничего не найдено'):'';
- const active=[ageFilter,directionFilter,tierFilter].filter(v=>v!=='all').length+Number(filter!=='Все');
+ const active=[ageFilter,directionFilter,tierFilter,familyFilter].filter(v=>v!=='all').length+Number(filter!=='Все');
  if ($('filter-count')) $('filter-count').textContent=active ? '('+active+')' : '';
  const shown=list.slice(start,start+pageSize);
  const grid=$('game-results');
@@ -295,11 +307,17 @@ $('admin-refresh').onclick=async()=>{if(!isAdmin)return;$('admin-stats').textCon
 $('sort').addEventListener('change',resetCatalogPage);
 $('search').addEventListener('input',resetCatalogPage);
 $('access-filter')?.addEventListener('change',resetCatalogPage);
+$('family-filter')?.addEventListener('change',event=>{
+ familyFilter=event.currentTarget.value;
+ resetCatalogPage();
+});
 document.querySelector?.('.catalog-filters')?.addEventListener('toggle',()=>{
  if (ready) saveCatalogState();
 });
 $('reset-filters')?.addEventListener('click',()=>{
  filter='Все';
+ familyFilter='all';
+ if($('family-filter'))$('family-filter').value='all';
  ageFilter=directionFilter=tierFilter='all';
  $('access-filter').value='all';
  $('search').value='';

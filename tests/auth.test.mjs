@@ -83,6 +83,14 @@ test('workspace requires signed accounts, isolates pupils, results and collectio
  const final=await (await invoke(owner,{action:'list'})).json();assert.equal(final.pupils.length,1);assert.equal(final.history.length,1);assert.equal(final.history[0].manual_status,'самостоятельно');assert.equal(final.collections.length,1);assert.deepEqual(final.favorites,['sound-hunt']);
  assert.equal((await invoke(owner,{action:'deletePupil',id:pupil})).status,200);
  assert.equal(db.prepare('SELECT pupil_id FROM lesson_results WHERE run_id=?').get(run).pupil_id,null);
+ const shortRun='44444444-4444-4444-8444-444444444444';
+ const shortGame={id:shortRun,gameId:'school-folders',settings:{count:2}};
+ assert.equal((await invoke(other,{action:'start',...shortGame})).status,403);
+ assert.equal((await invoke(owner,{action:'start',...shortGame})).status,200);
+ assert.equal((await invoke(owner,{action:'finish',...shortGame,total:2,mistakes:1})).status,200);
+ const saved=db.prepare('SELECT settings,total FROM lesson_results WHERE run_id=?').get(shortRun);
+ assert.equal(JSON.parse(saved.settings).count,2);
+ assert.equal(saved.total,2);
 });
 
 test('new accounts register once, update last_seen and receive independent sessions', async () => {

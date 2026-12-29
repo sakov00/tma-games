@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#f6f7ed">
   <title>ЛогоКлуб — речевые упражнения</title>
   <link rel="stylesheet" href="/styles.css?v=pro1">
-  <link rel="stylesheet" href="/game-assets/catalog.css?v=fullscreen1">
+  <link rel="stylesheet" href="/game-assets/catalog.css?v=play186a">
   <link rel="stylesheet" href="/game-assets/game-host.css?v=music1">
   <script async src="https://telegram.org/js/telegram-web-app.js"></script>
   <script defer src="/game-assets/game-shell.js?v=fullscreen1"></script>
-  <script defer src="/game-assets/feedback.js?v=music1"></script>
+  <script defer src="/game-assets/feedback.js?v=play186a"></script>
   <script defer src="/game-assets/game-host.js?v=music1"></script>
 </head>
 <body class="club-app">
@@ -46,6 +46,7 @@
           <div class="filter-group"><span>Возраст</span><div class="filters" id="age-filters" aria-label="Возраст"></div></div>
           <div class="filter-group"><span>Направление</span><div class="filters" id="direction-filters" aria-label="Направление занятий"></div></div>
           <div class="filter-group"><span>Уровень</span><div class="filters" id="tier-filters" aria-label="Уровень"></div></div>
+          <label class="catalog-family-filter">Механика <select id="family-filter"><option value="all">Все механики</option></select></label>
           <div class="filter-group"><span>Звук</span><div class="filters" id="filters" aria-label="Фильтры звуков"></div></div>
           <button type="button" class="workspace-button" id="reset-filters">Сбросить фильтры</button>
         </details>
@@ -76,6 +77,6 @@
     </section>
     <p id="notice" role="status" class="app-notice"></p>
   </main>
-  <script>setTimeout(function(){if(!window.logoClubStarted){document.getElementById("status").textContent="Не удалось загрузить каталог. Повторите вход или откройте бесплатные игры.";document.getElementById("retry").hidden=false;}},12000);</script><script src="/app.js?v=music1" defer></script><noscript>Для полного каталога включите JavaScript. <a href="/demo/">Бесплатные игры</a>.</noscript>
+  <script>setTimeout(function(){if(!window.logoClubStarted){document.getElementById("status").textContent="Не удалось загрузить каталог. Повторите вход или откройте бесплатные игры.";document.getElementById("retry").hidden=false;}},12000);</script><script src="/app.js?v=play186a" defer></script><noscript>Для полного каталога включите JavaScript. <a href="/demo/">Бесплатные игры</a>.</noscript>
 </body>
 </html>

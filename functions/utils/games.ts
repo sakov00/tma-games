@@ -14,6 +14,75 @@ export interface Game {
  direction?: string;
 }
 
+export const gameFamilies: Record<string,string> = {
+ "belt": "Ловля на конвейере",
+ "aim": "Прицельная ловля",
+ "race": "Гонка с препятствиями",
+ "crane": "Кран и манипулятор",
+ "delivery": "Доставка по карте",
+ "sort": "Сортировка по контейнерам",
+ "dress": "Одевалки",
+ "space": "Расстановка на сцене",
+ "letters": "Заполнение буквенных слотов",
+ "swap": "Обмен деталей",
+ "build": "Строительство и пробный запуск",
+ "order": "Упорядочивание и узоры",
+ "recall": "Восстановление по памяти",
+ "memory": "Парные карточки памяти",
+ "draw": "Рисование маршрута",
+ "phase": "Пошаговое движение со сменой поля",
+ "fog": "Разведка по скрытой карте",
+ "queue": "Программирование маршрута",
+ "reveal": "Поиск с раскрытием изображения",
+ "dials": "Буквенные диски и шестерни",
+ "rhythm": "Ритмическое управление",
+ "count": "Набор и сравнение количества",
+ "chain": "Цепочка связанных ходов",
+ "montage": "Монтаж последовательности",
+ "stage": "Кукольные постановки",
+ "recipe": "Приготовление и комплектация заказа",
+ "match": "Сопоставление открытых карточек",
+ "evidence": "Поиск улик и доказательств",
+ "locks": "Буквенные и смысловые замки",
+ "switch": "Управление переключателями и режимами"
+};
+
+const familyByGame = new Map<string,string>();
+for (const [family, ids] of Object.entries({
+ belt: "sound-hunt sound-pairs odd-letter puppy-belt labeled-mail",
+ aim: "fishing sound-balloons butterfly-net parachute-dock",
+ race: "sound-delivery scooter-jumps moon-buggy",
+ crane: "toy-crane letter-workshop stage-crane container-yard",
+ delivery: "animal-home cub-post word-relation word-position opposites mouse-shop bicycle-post pier-ferry",
+ sort: "first-letter word-category harvest word-market odd-one laundry-baskets school-folders",
+ dress: "wind-hats rainy-wardrobe sound-costumes",
+ space: "preposition-room map-room story-doctor clock-dial room-story guest-table",
+ letters: "missing-vowel echo-city hard-sign winter-code double-ink word-builder neon-signs word-display",
+ swap: "garden-beds book-bind repair-bench luggage-tags poster-swap",
+ build: "logic-chain shape-match bridge syllable-castle tram-rails pipe-laboratory",
+ order: "alphabet-order word-length bee-hive pattern-pictures treasure lantern-mosaic length-shelf",
+ recall: "fog-pier pencil-box orbit-flash stage-call what-changed memory-radio prop-room",
+ memory: "bird-twins wheel-pairs beach-cache contrast-cards young-pairs trade-pairs near-pairs sound-memory memory-island animal-voices workshop-pairs",
+ draw: "soft-paws forest-trail blue-stream moon-ladder pet-traces library-path river-names stone-line science-path fox-courier ink-trail instruction-trail",
+ phase: "match-category logic-quest crab-tide kite-wind storm-rescue tram-barriers ice-crossing",
+ fog: "owl-night frog-night moon-base deep-dive covered-warehouse foggy-beacons",
+ queue: "snow-pilot train-code robot-farm mars-rover polar-lab gardener-robot rail-camera",
+ reveal: "rain-window logic-statements farm-photographer frost-window",
+ dials: "fruit-gears kettle-lock cipher-case root-wheels drawer-wheels ending-wheels",
+ rhythm: "syllable-count syllable-drums clap-elevator",
+ count: "count-pictures vowel-count consonant-count letter-count packing-station letter-stairs",
+ chain: "last-letter sound-ladder word-composition last-letter-train syllable-rope",
+ montage: "picture-sequence phrase-order story-path walk-video story-links",
+ stage: "phrase-builder sentence-fix sentence-garden shadow-stage preposition-theater puppet-dialogue",
+ recipe: "syllable-garden color-basket jam-pot morning-bakery plural-choice soup-dial recipe-salad counter-orders",
+ match: "picture-match museum-box animal-pairs analogy-master zoo-signs whose-tool",
+ evidence: "meaning-detective wild-traces workshop-detective",
+ locks: "opposite-gates bamboo-gate honey-gate cipher-vault lost-scroll dragon-lock riddle-gallery synonym-gates",
+ switch: "sound-train sound-lab harbor-radio sound-compare synonym-search past-dial canal-lock time-bridge yesterday-console station-radio",
+})) {
+ for (const id of ids.split(" ")) familyByGame.set(id,family);
+}
+
 // The server decides access; the same catalog is returned to the frontend.
 export const games: readonly Game[] = [
  { id: 'sound-hunt', age: 'under10', cover: 'тигр', name: 'Охота за звуком', icon: '🔎', enabled: true, access: 'free', level: 1, sounds: ['Р','Л','С','Ш','З','Ж','Ч','Ц'], description: 'Найди слова с выбранной буквой и проговори их.' },
@@ -142,6 +211,66 @@ export const games: readonly Game[] = [
  {"id":"dragon-lock","name":"Дракон слов","icon":"🐉","enabled":true,"access":"premium","level":3,"age":"10plus","cover":"змея","sounds":[],"description":"Подбери синоним, собери его по буквам и открой сокровищницу дракона.","direction":"lexicon"},
  {"id":"deep-dive","name":"Погружение","icon":"🤿","enabled":true,"access":"premium","level":3,"age":"10plus","cover":"подлодка","sounds":[],"description":"Проведи водолаза по памяти и найди обитателей глубин в свете фонаря.","direction":"cognition"},
  {"id":"time-bridge","name":"Мост времён","icon":"⌛","enabled":true,"access":"premium","level":3,"age":"10plus","cover":"часы","sounds":[],"description":"Обойди исчезающие клетки и собери форму прошедшего времени.","direction":"grammar"},
+ {"id":"puppy-belt","name":"Лента для щенков","icon":"✦","enabled":true,"access":"premium","level":1,"sounds":["С","Ш"],"age":"under10","cover":"собака","description":"Ловит игрушки с движущейся ленты и сбрасывает каждую в коробку нужного щенка.","direction":"sounds"},
+ {"id":"labeled-mail","name":"Посылки с бирками","icon":"✦","enabled":true,"access":"premium","level":1,"sounds":[],"age":"10plus","cover":"коробка","description":"Переводит заслонку перед развилкой ленты и направляет коробки к двум приёмникам.","direction":"grammar"},
+ {"id":"butterfly-net","name":"Сачок для бабочек","icon":"✦","enabled":true,"access":"premium","level":1,"sounds":["Л","Р"],"age":"under10","cover":"бабочка","description":"Наводит сачок, пока бабочка движется над лугом, и ловит её касанием по зоне.","direction":"sounds"},
+ {"id":"parachute-dock","name":"Воздушный причал","icon":"✦","enabled":true,"access":"premium","level":1,"sounds":["С","З","Р","Л"],"age":"10plus","cover":"самолёт","description":"Управляет подъёмной сетью, чтобы поймать нужный парашют и плавно опустить его на стол.","direction":"contrast"},
+ {"id":"scooter-jumps","name":"Гонка на самокате","icon":"✦","enabled":true,"access":"premium","level":1,"sounds":["Ж","Ш","С"],"age":"under10","cover":"самокат","description":"Меняет дорожку и выбирает изображение на трамплине. Верный выбор запускает прыжок.","direction":"sounds"},
+ {"id":"moon-buggy","name":"Вездеход на луне","icon":"✦","enabled":true,"access":"premium","level":1,"sounds":[],"age":"10plus","cover":"ракета","description":"Ведёт вездеход по полосам. На перекрёстке выбирает каменную арку, а на контрольной точке выгружает образец.","direction":"grammar"},
+ {"id":"stage-crane","name":"Кран для декораций","icon":"✦","enabled":true,"access":"premium","level":1,"sounds":[],"age":"under10","cover":"дерево","description":"Водит захват над складом, опускает его и помещает декорацию на указанную площадку сцены.","direction":"grammar"},
+ {"id":"container-yard","name":"Контейнерный двор","icon":"✦","enabled":true,"access":"premium","level":1,"sounds":[],"age":"10plus","cover":"коробка","description":"Берёт краном один контейнер и опускает на платформу нужного цвета или с нужной подписью.","direction":"grammar"},
+ {"id":"bicycle-post","name":"Велопочта","icon":"✦","enabled":true,"access":"premium","level":1,"sounds":[],"age":"under10","cover":"велосипед","description":"Ведёт велосипед между адресами и выбирает, где оставить каждое письмо из сумки.","direction":"grammar"},
+ {"id":"pier-ferry","name":"Пирсы и паром","icon":"✦","enabled":true,"access":"premium","level":1,"sounds":[],"age":"10plus","cover":"корабль","description":"Рулит паромом между пристанями, берёт пассажира и высаживает на указанном берегу.","direction":"lexicon"},
+ {"id":"laundry-baskets","name":"Корзины прачечной","icon":"✦","enabled":true,"access":"premium","level":1,"sounds":[],"age":"under10","cover":"рубашка","description":"Сортирует предметы одежды по корзинам и нажимает кнопку стирки, когда все вещи распределены.","direction":"grammar"},
+ {"id":"school-folders","name":"Папки школьника","icon":"✦","enabled":true,"access":"premium","level":1,"sounds":[],"age":"10plus","cover":"пенал","description":"Распределяет предметы между полками для письма, рисования и счёта.","direction":"lexicon"},
+ {"id":"rainy-wardrobe","name":"Гардероб для дождя","icon":"✦","enabled":true,"access":"premium","level":1,"sounds":[],"age":"under10","cover":"зонт","description":"Примеряет слои одежды на героя и отправляет его на короткую прогулку.","direction":"grammar"},
+ {"id":"sound-costumes","name":"Костюмерная звуков","icon":"✦","enabled":true,"access":"premium","level":1,"sounds":["Ш","С"],"age":"10plus","cover":"шапка","description":"Перетаскивает головной убор, верхнюю одежду и аксессуар на героя из доступных вариантов.","direction":"sounds"},
+ {"id":"room-story","name":"Комната по рассказу","icon":"✦","enabled":true,"access":"premium","level":1,"sounds":[],"age":"under10","cover":"книга","description":"Двигает вещи по комнате и поворачивает мебель, сверяя сцену с прослушанной фразой.","direction":"grammar"},
+ {"id":"guest-table","name":"Стол для гостей","icon":"✦","enabled":true,"access":"premium","level":1,"sounds":[],"age":"10plus","cover":"тарелка","description":"Ставит посуду и приборы вокруг гостей по записанным или озвученным указаниям.","direction":"grammar"},
+ {"id":"neon-signs","name":"Неоновые вывески","icon":"✦","enabled":true,"access":"premium","level":1,"sounds":[],"age":"under10","cover":"лампа","description":"Перетаскивает литеры в отдельные пазы вывески и нажимает кнопку включения.","direction":"reading"},
+ {"id":"word-display","name":"Слово на табло","icon":"✦","enabled":true,"access":"premium","level":1,"sounds":[],"age":"10plus","cover":"книга","description":"Подставляет две выбранные буквы в табло и отправляет сообщение формой карточки.","direction":"reading"},
+ {"id":"luggage-tags","name":"Бирки на чемоданах","icon":"✦","enabled":true,"access":"premium","level":1,"sounds":[],"age":"under10","cover":"чемодан","description":"Меняет местами две литеры на ярлыке и защёлкивает бирку на подходящем багаже.","direction":"reading"},
+ {"id":"poster-swap","name":"Перепутанные афиши","icon":"✦","enabled":true,"access":"premium","level":1,"sounds":[],"age":"10plus","cover":"книга","description":"Сдвигает две карточки в афише, чтобы вернуть правильный порядок букв или слов.","direction":"reading"},
+ {"id":"tram-rails","name":"Рельсы для трамвая","icon":"◆","enabled":true,"access":"premium","level":2,"sounds":[],"age":"under10","cover":"поезд","description":"Вставляет короткие секции рельсов по схеме и запускает трамвай в пробный проезд.","direction":"phonemic"},
+ {"id":"pipe-laboratory","name":"Лаборатория труб","icon":"◆","enabled":true,"access":"premium","level":2,"sounds":["С","Ш","Ж"],"age":"10plus","cover":"книга","description":"Поворачивает колена трубы, соединяет путь от сопла до колбы и запускает шарик.","direction":"contrast"},
+ {"id":"lantern-mosaic","name":"Мозаика на фонаре","icon":"◆","enabled":true,"access":"premium","level":2,"sounds":[],"age":"under10","cover":"фонарь","description":"Вставляет плитки в пропуски узора и проверяет ряд включением фонаря.","direction":"cognition"},
+ {"id":"length-shelf","name":"Полка по длине","icon":"◆","enabled":true,"access":"premium","level":2,"sounds":[],"age":"10plus","cover":"книга","description":"Расставляет слова от коротких к длинным, вставляет новый товар в нужное место ряда.","direction":"phonemic"},
+ {"id":"memory-radio","name":"Радиограмма на память","icon":"◆","enabled":true,"access":"premium","level":2,"sounds":[],"age":"under10","cover":"радио","description":"Смотрит на короткое слово, скрывает образец и передаёт его по буквам на клавиатуре.","direction":"reading"},
+ {"id":"prop-room","name":"Пропажа в реквизитной","icon":"◆","enabled":true,"access":"premium","level":2,"sounds":[],"age":"10plus","cover":"маска","description":"Запоминает полку, закрывает занавес, затем возвращает пропавшую вещь на прежнее место.","direction":"speech"},
+ {"id":"animal-voices","name":"Животные и голоса","icon":"◆","enabled":true,"access":"premium","level":2,"sounds":[],"age":"under10","cover":"корова","description":"Открывает две карточки и ищет пары «голос — животное»; звук запускается по нажатию.","direction":"hearing"},
+ {"id":"workshop-pairs","name":"Пары мастерской","icon":"◆","enabled":true,"access":"premium","level":2,"sounds":[],"age":"10plus","cover":"молоток","description":"Открывает скрытые карточки и собирает пары «действие — предмет», затем распределяет найденное по ячейкам.","direction":"lexicon"},
+ {"id":"ink-trail","name":"Чернильная тропа","icon":"◆","enabled":true,"access":"premium","level":2,"sounds":[],"age":"under10","cover":"карандаш","description":"Рисует линию по клеткам до нужной иллюстрации и запускает робота по линии.","direction":"reading"},
+ {"id":"instruction-trail","name":"Тропа по инструкции","icon":"◆","enabled":true,"access":"premium","level":2,"sounds":[],"age":"10plus","cover":"самолёт","description":"Чертит маршрут по ориентирам, затем отпускает бумажный самолётик и смотрит, где он приземлится.","direction":"grammar"},
+ {"id":"tram-barriers","name":"Трамвай у шлагбаумов","icon":"◆","enabled":true,"access":"premium","level":2,"sounds":[],"age":"under10","cover":"трамвай","description":"Делает один шаг или ждёт, наблюдая, какие рельсы откроются в следующей фазе.","direction":"speech"},
+ {"id":"ice-crossing","name":"Переход по льдинам","icon":"◆","enabled":true,"access":"premium","level":2,"sounds":[],"age":"10plus","cover":"книга","description":"Выбирает клетку или остаётся на месте, пока безопасные льдины меняются по ходу.","direction":"phonemic"},
+ {"id":"covered-warehouse","name":"Склад под занавесом","icon":"◆","enabled":true,"access":"premium","level":2,"sounds":[],"age":"under10","cover":"ящик","description":"Сначала осматривает план склада, затем ведёт героя с узким обзором и ищет нужный ящик.","direction":"grammar"},
+ {"id":"foggy-beacons","name":"Маяки в тумане","icon":"◆","enabled":true,"access":"premium","level":2,"sounds":[],"age":"10plus","cover":"корабль","description":"Запоминает порядок маяков, затем рулит между ними при ограниченной видимости.","direction":"speech"},
+ {"id":"gardener-robot","name":"Робот-садовник","icon":"◆","enabled":true,"access":"premium","level":2,"sounds":[],"age":"under10","cover":"робот","description":"Ставит в очередь карточки «возьми», «посади» и «полей», затем запускает робота и при необходимости правит команды.","direction":"speech"},
+ {"id":"rail-camera","name":"Камера на рельсах","icon":"◆","enabled":true,"access":"premium","level":2,"sounds":[],"age":"10plus","cover":"книга","description":"Программирует перемещения камеры на несколько точек и запускает автоматическую съёмку.","direction":"grammar"},
+ {"id":"farm-photographer","name":"Фотограф на ферме","icon":"◆","enabled":true,"access":"premium","level":2,"sounds":[],"age":"under10","cover":"фотоаппарат","description":"Водит видоискателем по ферме и делает снимок животного или предмета, соответствующего заданию.","direction":"hearing"},
+ {"id":"frost-window","name":"Окно с узором","icon":"◆","enabled":true,"access":"premium","level":2,"sounds":["М","С","Л"],"age":"10plus","cover":"окно","description":"Стирает пальцем иней небольшими участками, чтобы найти спрятанные рисунки и отметить нужные.","direction":"sounds"},
+ {"id":"drawer-wheels","name":"Шкаф с колёсиками","icon":"◆","enabled":true,"access":"premium","level":2,"sounds":[],"age":"under10","cover":"шкаф","description":"Вращает независимые буквенные диски и открывает подписанный ящик.","direction":"lexicon"},
+ {"id":"ending-wheels","name":"Диски окончаний","icon":"◆","enabled":true,"access":"premium","level":2,"sounds":[],"age":"10plus","cover":"книга","description":"Крутит кольцо окончаний вокруг основы слова и вставляет готовую форму в паз на табло.","direction":"grammar"},
+ {"id":"syllable-drums","name":"Барабаны и слоги","icon":"★","enabled":true,"access":"premium","level":3,"sounds":[],"age":"under10","cover":"барабан","description":"Касается барабана по одному разу на слог, запуская по жетону на ленту настроенного темпа.","direction":"phonemic"},
+ {"id":"clap-elevator","name":"Лифт по хлопкам","icon":"★","enabled":true,"access":"premium","level":3,"sounds":[],"age":"10plus","cover":"лифт","description":"Нажатиями поднимает платформу на этаж по одному шагу за слог и высаживает героя.","direction":"phonemic"},
+ {"id":"packing-station","name":"Станция упаковки","icon":"★","enabled":true,"access":"premium","level":3,"sounds":[],"age":"under10","cover":"коробка","description":"Добавляет предметы в упаковку по одному и сравнивает две собранные коробки на шкале.","direction":"grammar"},
+ {"id":"letter-stairs","name":"Лестница буквенных жетонов","icon":"★","enabled":true,"access":"premium","level":3,"sounds":[],"age":"10plus","cover":"лестница","description":"Кладёт жетон под каждую букву выбранного типа и строит по этим жетонам ступеньки.","direction":"phonemic"},
+ {"id":"last-letter-train","name":"Сцепка последней буквы","icon":"★","enabled":true,"access":"premium","level":3,"sounds":[],"age":"under10","cover":"поезд","description":"Ставит вагон в состав, только если его название начинается с последней буквы уже прицепленного вагона.","direction":"reading"},
+ {"id":"syllable-rope","name":"Верёвка из слогов","icon":"★","enabled":true,"access":"premium","level":3,"sounds":[],"age":"10plus","cover":"книга","description":"Прикрепляет слоговые узлы по очереди и протягивает верёвку к затерянной карточке.","direction":"phonemic"},
+ {"id":"walk-video","name":"Видеописьмо с прогулки","icon":"★","enabled":true,"access":"premium","level":3,"sounds":[],"age":"under10","cover":"фотоаппарат","description":"Переставляет кадры прогулки на монтажной ленте, затем включает просмотр.","direction":"speech"},
+ {"id":"story-links","name":"Кадры и связки","icon":"★","enabled":true,"access":"premium","level":3,"sounds":[],"age":"10plus","cover":"книга","description":"Пробует соединить две части истории, вставляя карточку «потому что» или «поэтому» в нужное место.","direction":"speech"},
+ {"id":"preposition-theater","name":"Театр предлогов","icon":"★","enabled":true,"access":"premium","level":3,"sounds":[],"age":"under10","cover":"кукла","description":"Расставляет декорации, перетаскивает героев и запускает короткую сцену.","direction":"grammar"},
+ {"id":"puppet-dialogue","name":"Кукольный диалог","icon":"★","enabled":true,"access":"premium","level":3,"sounds":[],"age":"10plus","cover":"кукла","description":"Выбирает, кто говорит, раздаёт двум куклам реплики и запускает разговор.","direction":"speech"},
+ {"id":"recipe-salad","name":"Салат по рецепту","icon":"★","enabled":true,"access":"premium","level":3,"sounds":[],"age":"under10","cover":"морковь","description":"Режет и перетаскивает продукты в миску в заданном порядке, затем перемешивает.","direction":"speech"},
+ {"id":"counter-orders","name":"Заказы у стойки","icon":"★","enabled":true,"access":"premium","level":3,"sounds":[],"age":"10plus","cover":"булка","description":"Собирает два подноса параллельно и несёт их нужным посетителям.","direction":"grammar"},
+ {"id":"zoo-signs","name":"Таблички в зоопарке","icon":"★","enabled":true,"access":"premium","level":3,"sounds":[],"age":"under10","cover":"слон","description":"Соединяет открытые карточки животного и его жилища, затем прикрепляет пару к зоне на карте.","direction":"lexicon"},
+ {"id":"whose-tool","name":"Чей инструмент?","icon":"★","enabled":true,"access":"premium","level":3,"sounds":[],"age":"10plus","cover":"молоток","description":"Выбирает инструмент на открытом столе и соединяет с карточкой профессии в конкретной ситуации.","direction":"lexicon"},
+ {"id":"wild-traces","name":"Кто оставил след?","icon":"★","enabled":true,"access":"premium","level":3,"sounds":[],"age":"under10","cover":"лиса","description":"Сравнивает следы, открывает короткие показания и перетаскивает две улики к карточке ответа.","direction":"speech"},
+ {"id":"workshop-detective","name":"Расследование в мастерской","icon":"★","enabled":true,"access":"premium","level":3,"sounds":[],"age":"10plus","cover":"лупа","description":"Находит недостающую деталь по кругу подсказок и соединяет её с подходящим описанием неисправности.","direction":"speech"},
+ {"id":"riddle-gallery","name":"Галерея загадок","icon":"★","enabled":true,"access":"premium","level":3,"sounds":[],"age":"under10","cover":"ключ","description":"Вписывает слово по контексту и идёт к дверце, обозначенной соответствующим рисунком.","direction":"lexicon"},
+ {"id":"synonym-gates","name":"Ворота синонимов","icon":"★","enabled":true,"access":"premium","level":3,"sounds":[],"age":"10plus","cover":"книга","description":"Подставляет близкое по смыслу слово в фразу и подносит готовую карточку к проходу.","direction":"lexicon"},
+ {"id":"yesterday-console","name":"Пульт «сегодня — вчера»","icon":"★","enabled":true,"access":"premium","level":3,"sounds":[],"age":"under10","cover":"часы","description":"Переводит карточку действия на другой режим и переключает форму глагола при неизменном герое.","direction":"grammar"},
+ {"id":"station-radio","name":"Радиорубка станции","icon":"★","enabled":true,"access":"premium","level":3,"sounds":["С","З"],"age":"10plus","cover":"радио","description":"Переключает две антенны, слушает сообщение и переводит рычаг на дорожку нужного слова.","direction":"contrast"},
 ];
 
 export async function catalogWithLikes(env: Env,id:number) {
@@ -154,7 +283,8 @@ export function gameMetadata(game:Game){
  const groups:Record<string,string[]>={sounds:['sound-hunt','sound-train','syllable-garden','sound-memory'],contrast:['sound-compare','sound-pairs'],phonemic:['first-letter','last-letter','word-position','syllable-count','letter-count','vowel-count','consonant-count'],grammar:['plural-choice','sentence-fix'],speech:['phrase-builder','phrase-order'],reading:['alphabet-order','missing-vowel','odd-letter','word-builder','word-composition'],cognition:['logic-chain','color-basket','count-pictures','shape-match','picture-sequence','pattern-pictures','what-changed','logic-statements'],lexicon:['odd-one','opposites','picture-match','meaning-detective','animal-home','word-category','word-length','synonym-search','word-relation','match-category','animal-pairs','analogy-master']};
  const direction=game.direction||Object.keys(groups).find(k=>groups[k].includes(game.id))||'lexicon';
  const preschool=['sound-hunt','picture-match','color-basket','animal-home','count-pictures','shape-match','match-category','animal-pairs','harvest','fishing','sound-balloons','sound-delivery','memory-island','treasure','story-doctor','picture-sequence','pattern-pictures','what-changed'];
- return {direction,ageBands:game.age==='10plus'?['10plus']:preschool.includes(game.id)?['3-5','6-7','8-10']:['6-7','8-10']};
+ const family=familyByGame.get(game.id);
+ return {direction,family,familyName:family?gameFamilies[family]:undefined,ageBands:game.age==='10plus'?['10plus']:preschool.includes(game.id)?['3-5','6-7','8-10']:['6-7','8-10']};
 }
 
 export function gameFromPath(pathname: string): Game | undefined {
