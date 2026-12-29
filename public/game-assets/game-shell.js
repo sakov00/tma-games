@@ -5,6 +5,22 @@
   back.href=guest?'/demo/':'/#catalog';
   back.textContent='← Назад';
   back.setAttribute('aria-label',guest?'Назад к бесплатным играм':'Назад в каталог игр');
+  const header=back.closest?.('.game-top');
+  header?.addEventListener('toggle',event=>{
+   const open=event.target;
+   if(open.tagName!=='DETAILS'||!open.open)return;
+   for(const panel of header.querySelectorAll('details[open]')){
+    if(panel!==open)panel.open=false;
+   }
+  },true);
+  header?.addEventListener('keydown',event=>{
+   if(event.key!=='Escape')return;
+   const open=header.querySelector('details[open]');
+   if(!open)return;
+   event.preventDefault();
+   open.open=false;
+   open.querySelector('summary')?.focus();
+  });
  }
  let initialized;
  function sync() {

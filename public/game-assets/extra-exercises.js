@@ -31,7 +31,8 @@ function makeExtraExercise(cfg,random=Math.random){
   const correct=pool.filter(x=>matchesPosition(x.word,letter,cfg.settings?.position)&&(cfg.mechanic!=='target-position'||x.word.indexOf(letter)===x.word.lastIndexOf(letter)));
   const distractors=pool.filter(x=>!x.word.includes(letter));
   if(!correct.length||distractors.length<2)throw Error('Для этой буквы и позиции пока недостаточно картинок. Выберите режим «Слова» или другую букву.');
-  rounds=repeat(()=>{const w=pick(correct);return cfg.mechanic==='target-position'?{prompt:'Где находится буква '+letter.toUpperCase()+'?',cue:w.word,cueArt:w.word,speech:w.word,options:['В начале','В середине','В конце'],correct:w.word.startsWith(letter)?0:w.word.endsWith(letter)?2:1}:question('Выбери слово с буквой '+letter.toUpperCase(),' ',item(w),distractors.map(item));});break;
+  const prompt=(cfg.id==='sound-delivery'?'Подбери груз с буквой ':'Найди слово с буквой ')+letter.toUpperCase();
+  rounds=repeat(()=>{const w=pick(correct);return cfg.mechanic==='target-position'?{prompt:'Где находится буква '+letter.toUpperCase()+'?',cue:w.word,cueArt:w.word,speech:w.word,options:['В начале','В середине','В конце'],correct:w.word.startsWith(letter)?0:w.word.endsWith(letter)?2:1}:question(prompt,' ',item(w),distractors.map(item));});break;
  }
  case 'picture-memory':return {pairs:choose(pics,6+Math.floor(random()*3))};
  case 'opposite':rounds=rows(exerciseOpposites,([a,b])=>question('Выбери противоположное слово',a,b,exerciseOpposites.map(x=>x[1])));break;
@@ -45,11 +46,26 @@ function makeExtraExercise(cfg,random=Math.random){
   break;
  }
  case 'definition':rounds=pairRounds(definitions,'Какое слово описано?');break;
- case 'logic':rounds=repeat(()=>{const a=1+Math.floor(random()*9),step=1+Math.floor(random()*5);return {prompt:'Какое число следующее?',cue:[a,a+step,a+2*step,'?'].join('  ·  '),...nums(a+3*step)};});break;
+ case 'logic':{
+  const difficulty=cfg.settings?.difficulty;
+  rounds=repeat(()=>{
+   const first=1+Math.floor(random()*9);
+   const step=1+Math.floor(random()*(difficulty==='hard'?8:5));
+   const reverse=difficulty==='hard'&&random()<.5;
+   const values=Array.from({length:6},(_,i)=>String(first+i*step));
+   const sequence=reverse?values.slice().reverse():values;
+   const gaps=difficulty==='easy'?[3,5]:difficulty==='hard'?[1,3,5]:[2,4,5];
+   return {prompt:'Восстанови мост из чисел',chain:{sequence,gaps,tiles:gaps.map(i=>sequence[i])}};
+  });
+  break;
+ }
  case 'color':{const colors=[['красный','🔴'],['синий','🔵'],['зелёный','🟢'],['жёлтый','🟡'],['фиолетовый','🟣'],['оранжевый','🟠']];rounds=repeat(()=>{const [name,icon]=pick(colors);return {prompt:'Какого цвета шар?',cue:icon,...opts(name,colors.map(x=>x[0]))};});break;}
  case 'home':rounds=pairRounds(homes,'Где живёт это животное?');break;
  case 'count':rounds=repeat(()=>{const w=pick(pics);const n=2+Math.floor(random()*7);return {prompt:'Сколько предметов?',visual:Array(n).fill(w.word),...nums(n)};});break;
- case 'alphabet':rounds=repeat(()=>{const items=choose(bank,4).map(x=>x.word).sort((a,b)=>a.localeCompare(b,'ru'));return {prompt:'Какое слово первое по алфавиту?',...opts(items[0],items.slice(1))};});break;
+ case 'alphabet':rounds=repeat(()=>({
+  prompt:'Расставь слова по алфавиту',
+  words:choose(bank,cfg.settings?.difficulty==='easy'?3:4).map(x=>x.word).sort((a,b)=>a.localeCompare(b,'ru'))
+ }));break;
  case 'vowels':case 'consonants':rounds=rows(bank.filter(x=>x.word.match(cfg.mechanic==='vowels'?vowels:consonants)?.length>=1),x=>({prompt:cfg.mechanic==='vowels'?'Сколько гласных букв?':'Сколько согласных букв?',cue:x.word,cueArt:x.word,...nums(x.word.match(cfg.mechanic==='vowels'?vowels:consonants).length)}));break;
  case 'category':{const categories=[...new Set(bank.map(x=>x.category))];rounds=rows(bank,x=>question('К какой группе относится слово?',x.word,x.category,categories,{cueArt:x.word}));break;}
  case 'longer':rounds=repeat(()=>{const x=pick(bank.filter(w=>w.word.length>=8));const other=choose(bank.filter(w=>w.word.length<x.word.length),3);return {prompt:'Какое слово содержит больше букв?',...opts(x.word,other.map(w=>w.word))};});break;
@@ -69,7 +85,17 @@ function makeExtraExercise(cfg,random=Math.random){
  case 'letters-order':rounds=rows(bank.filter(x=>x.word.length<=7),x=>({prompt:'Собери слово по образцу',cue:x.word,cueArt:x.word,words:[...x.word.toUpperCase()]}));break;
  case 'plural':rounds=rows(plurals,([a,b,...rest])=>({prompt:'Выбери правильную форму множественного числа',cue:a,...opts(b,rest,2)}));break;
  case 'position':rounds=rows(bank.filter(x=>[...x.word].some(c=>x.word.indexOf(c)===x.word.lastIndexOf(c))),x=>{const letter=pick([...x.word].filter(c=>x.word.indexOf(c)===x.word.lastIndexOf(c)));return {prompt:'На каком месте буква '+letter.toUpperCase()+'?',cue:x.word,...nums(x.word.indexOf(letter)+1)};});break;
- case 'pattern':rounds=repeat(()=>{const [a,b]=choose(pics,2);return {prompt:'Продолжи узор',visual:[a.word,b.word,a.word,b.word],...opts(item(a),pics.filter(x=>x.word!==a.word).map(item))};});break;
+ case 'pattern':{
+  const difficulty=cfg.settings?.difficulty;
+  rounds=repeat(()=>{
+   const count=difficulty==='hard'?3:2;
+   const motif=choose(pics,count).map(x=>x.word);
+   const sequence=Array.from({length:6},(_,i)=>motif[i%count]);
+   const gaps=difficulty==='easy'?[4,5]:[3,4,5];
+   return {prompt:'Восстанови узор',chain:{sequence,gaps,tiles:gaps.map(i=>sequence[i])},routeWord:motif[0]};
+  });
+  break;
+ }
  case 'category-picture':{const cats=[...new Set(pics.map(x=>x.category))].filter(c=>pics.filter(x=>x.category===c).length>=2);rounds=repeat(()=>{const cat=pick(cats);const w=pick(pics.filter(x=>x.category===cat));return {prompt:'Найди предмет группы «'+cat+'»',...opts(item(w),pics.filter(x=>x.category!==cat).map(item))};});break;}
  case 'baby':rounds=pairRounds(babies,'Как называют детёныша?');break;
  case 'missing-picture':rounds=repeat(()=>{const items=choose(pics,4);const missing=pick(items);return {prompt:'Какой предмет исчез из второго ряда?',visual:items.map(x=>x.word),visualAfter:items.filter(x=>x!==missing).map(x=>x.word),...opts(item(missing),items.filter(x=>x!==missing).map(item))};});break;

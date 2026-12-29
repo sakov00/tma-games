@@ -1,6 +1,6 @@
 .activity {
- --field:#edf7f6;
- --ink:#164c48;
+ --field:var(--wash,#edf7f6);
+ --ink:var(--deep,#164c48);
  display:grid;
  gap:12px;
  margin-block:14px;
@@ -9,6 +9,12 @@
 .activity-instructions,.activity-counter,.activity-status {margin:0;text-align:center}
 .activity-counter {font-weight:750}
 .activity-status {min-height:1.55em;color:#315d4a;font-weight:700}
+.activity-complete .activity-status {
+ background:#e4f4e7;
+ color:#18563a;
+ border-radius:10px;
+ padding:6px 8px;
+}
 .activity-label {display:grid;place-items:center;gap:4px;overflow-wrap:anywhere;line-height:1.18}
 .activity .activity-art {
  display:block;
@@ -33,12 +39,52 @@
 }
 .activity .cargo-card {touch-action:none;position:relative;min-height:58px;user-select:none;cursor:grab}
 .cargo-card[aria-pressed=true] {outline:3px solid #187d6c;outline-offset:1px}
-.cargo-card.cargo-dragging {z-index:4;box-shadow:0 12px 24px #062d3f35;cursor:grabbing}
+.cargo-card.tile-dragging {z-index:4;box-shadow:0 12px 24px #062d3f35;cursor:grabbing}
 .cargo-card.delivered {opacity:.55;background:#cbe9df}
-.cargo-bin {min-height:68px;border-style:dashed;background:#f2f6ff;color:#263d75}
+.cargo-bin {display:grid;place-items:center;gap:4px;min-height:68px;border-style:dashed;background:#f2f6ff;color:#263d75}
 .cargo-bin:first-child {background:#d8f3e5;color:#155d41}
-.cargo-bin:focus-visible,.activity-control:focus-visible {outline:3px solid #283da1;outline-offset:2px}
+.cargo-bin-total {
+ display:grid;
+ place-items:center;
+ min-width:1.55rem;
+ height:1.55rem;
+ border-radius:50%;
+ background:#fff;
+ font-size:.8rem;
+ font-variant-numeric:tabular-nums;
+}
+.cargo-bin:focus-visible,.activity-control:focus-visible,.chain-slot:focus-visible {outline:3px solid #283da1;outline-offset:2px}
+.drop-hover {outline:3px solid #187d6c;outline-offset:1px}
 .activity-control:disabled {opacity:.55}
+.chain-board {
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:7px;
+ padding:10px;
+ border-radius:16px;
+ background:#d8e6e2;
+}
+.chain-rack {display:flex;justify-content:center;flex-wrap:wrap;gap:8px}
+.chain-rack .chain-piece {flex:0 1 calc((100% - 16px)/3);min-width:50px}
+.chain-fixed,.chain-slot {
+ display:grid;
+ place-items:center;
+ font-weight:750;
+ min-width:0;
+ min-height:58px;
+ padding:4px;
+ border:2px solid #789b91;
+ border-radius:9px;
+ background:#fdfaf0;
+ color:#254e45;
+ font-size:.86rem;
+}
+.chain-slot {background:#eef6f4;border-style:dashed}
+.chain-slot.chain-filled {border-style:solid;background:#d6f1df}
+.chain-board .activity-art,.chain-rack .activity-art {inline-size:min(100%,2.75rem)}
+@media(min-width:420px) {
+ .chain-board {grid-template-columns:repeat(6,minmax(0,1fr))}
+}
 .catch-controls {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .catch-lane {
  position:relative;
@@ -67,29 +113,121 @@
  padding:3px;
  color:#152b51;
  background:#fff;
+ border:2px solid #4e8d82;
  box-shadow:0 3px 4px #062d3f30;
  font-size:.86rem;
  font-weight:750;
 }
+.catch-ready .catch-object {border-color:#146b3c}
+.catch-object.caught-object {background:#e8f9e9;border-color:#146b3c}
 .catch-object .activity-art {max-block-size:clamp(30px,8vh,52px);width:auto;max-width:100%}
 .drive-board,.drive-stations {display:grid;grid-template-columns:repeat(var(--stations),minmax(0,1fr));gap:4px}
-.drive-board {background:#a2d0b1;padding:5px;border-radius:14px}
+.drive-board {position:relative;background:#b8d7af;padding:5px;border-radius:14px}
 .drive-cell {
  position:relative;
  display:grid;
  place-items:center;
  min-height:clamp(36px,6dvh,60px);
  border-radius:6px;
- background:#344c61;
+ background:
+  linear-gradient(90deg,transparent 46%,#d1dce294 46% 54%,transparent 54%),
+  #43596a;
  color:#fff;
  font-size:1.3rem;
 }
-.drive-car {position:absolute;inset:0;display:grid;place-items:center;background:#506488;font-size:1.65rem;border-radius:inherit}
-.drive-loaded .drive-car {background:#096b56}
+[data-game="sound-train"] .drive-cell {
+ background:repeating-linear-gradient(90deg,transparent 0 11px,#a48366 11px 15px),linear-gradient(#e9d8bd 30%,#52646b 30% 36%,#e9d8bd 36% 64%,#52646b 64% 70%,#e9d8bd 70%);
+}
+.drive-board .drive-garage,.drive-board .drive-platform {background:#e3ead5}
+.drive-board .drive-obstacle {background:#ead090}
+.drive-car {
+ position:absolute;
+ left:5px;
+ top:5px;
+ inline-size:calc((100% - 10px - (var(--stations) - 1)*4px)/var(--stations));
+ block-size:calc((100% - 18px)/3);
+ transform:translate(calc(var(--drive-x)*(100% + 4px)),calc(var(--drive-y)*(100% + 4px)));
+ transition:transform .16s ease-out;
+ display:grid;
+ place-items:center;
+ font-size:clamp(21px,5vw,32px);
+ filter:drop-shadow(0 3px 1px #132a394d);
+ pointer-events:none;
+}
+.drive-loaded .drive-car::after {
+ content:'✓';
+ position:absolute;
+ top:0;
+ right:3px;
+ color:white;
+ background:#13654e;
+ font-size:.8rem;
+ padding:0 4px;
+ border-radius:8px;
+}
 .drive-stations .activity-label {border-radius:8px;background:var(--field);padding:4px;font-size:.81rem;font-weight:700}
+.drive-stations .drive-current {outline:2px solid #1c7763;outline-offset:-2px}
 .drive-stations .activity-art {max-block-size:38px;inline-size:auto;max-inline-size:100%}
 .drive-controls {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .drive-controls .activity-control {font-size:1.35rem}
+.race-board {
+ position:relative;
+ overflow:hidden;
+ min-height:clamp(146px,26dvh,230px);
+ border-radius:17px;
+ border:4px solid #b2c9a2;
+ background:
+  repeating-linear-gradient(#e9eadb 0 12px,transparent 12px 23px) 33.3% 0 / 3px 100% no-repeat,
+  repeating-linear-gradient(#e9eadb 0 12px,transparent 12px 23px) 66.7% 0 / 3px 100% no-repeat,
+  #485e6b;
+}
+.race-motion {
+ position:absolute;
+ inset:0;
+ transform:translateY(calc(var(--race-phase,0)*(100% - 58px)));
+}
+.race-checkpoint {
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:4px;
+ padding:4px;
+}
+.race-approach {width:100%;height:8px;accent-color:#207258}
+.race-checkpoint .activity-label {
+ font-size:.8rem;
+ font-weight:700;
+ padding:3px;
+ border-radius:8px;
+ background:#fff;
+}
+.race-checkpoint .activity-art {max-block-size:32px;inline-size:auto;max-inline-size:100%}
+.race-marker {display:grid;place-items:center;min-height:44px;font-size:1.65rem}
+.race-truck {
+ position:absolute;
+ bottom:7px;
+ inset-inline-start:0;
+ display:grid;
+ place-items:center;
+ width:33.333%;
+ transform:translateX(calc(var(--race-lane)*100%));
+ transition:transform .14s ease-out;
+ font-size:2rem;
+ pointer-events:none;
+}
+.race-loaded .race-truck::after {
+ content:'✓';
+ position:absolute;
+ top:0;
+ left:54%;
+ font-size:.75rem;
+ padding:0 4px;
+ border-radius:6px;
+ background:#145742;
+ color:#fff;
+}
+.race-controls {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.race-controls .activity-control {font-size:.84rem;padding-inline:3px}
+.race-controls [aria-pressed=true] {background:#d7f0e2;border-color:#207258}
 .word-tray,.tokens {position:relative}
 .token.dragging {position:relative;z-index:3}
 .tokens .token {touch-action:none}
@@ -102,21 +240,8 @@ body[data-game] .game-panel:has(.activity) .scene {
  padding-block:8px;
 }
 body[data-game] .game-panel:has(.activity) .scene-object {width:clamp(58px,15vw,80px)}
-@media (min-width:640px) and (max-height:520px) {
- #play:has(.activity) {
-  display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);
-  gap:8px 18px;
-  align-items:start;
-  align-content:start;
- }
- #play:has(.activity) > :not(.activity):not(.next) {grid-column:1}
- #play:has(.activity) > .activity {grid-column:2;grid-row:1 / span 6;margin:0;gap:6px}
- #play:has(.activity) > .next {grid-column:2}
- body[data-game] .game-panel:has(.activity) .game-theme {display:none}
- .activity .drive-cell {min-height:32px}
-}
 @media(prefers-reduced-motion:reduce) {
  .catch-object {left:36%}
  .catch-ready .catch-object {outline:3px solid #147d52;outline-offset:-3px}
+ .race-motion {transform:none}
 }

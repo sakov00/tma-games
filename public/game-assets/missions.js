@@ -3,13 +3,15 @@ function playMission(q, complete) {
  const type = q.route || cfg.mechanic;
  const [cue, answer = cue] = q.word.toUpperCase().split(':');
  const difficulty = cfg.settings?.difficulty || 'normal';
- const area = e('div', 'mission');
+ const family=type==='pairs'?'pairs':cfg.level===3?'map':type;
+ const area = e('div', 'mission mission-'+family);
  const message = e('p', 'mission-status');
  message.setAttribute('role', 'status');
  const goal = e('div', 'mission-goal');
+ const prompt=e('div','mission-prompt');
  const board = e('div', 'mission-board');
  const tools = e('div', 'mission-controls');
- root.append(area);
+ playfield.append(area);
  let done = false;
  function win() {
   if (done) return;
@@ -41,9 +43,10 @@ function playMission(q, complete) {
  let clue;
  if (type !== 'pairs' && !q.route && cfg.settings?.mode !== 'text') {
   clue = picture(cue, 'mission-cue-art');
-  if (clue) area.append(clue);
+  if (clue) prompt.append(clue);
  }
- area.append(goal, board, tools, message);
+ prompt.append(goal);
+ area.append(prompt, board, tools, message);
  goal.textContent = hiddenCue ? cue + ' → ' + '·'.repeat(answer.length) : answer;
  if (type !== 'pairs' && cfg.settings?.hints !== false && 'speechSynthesis' in window) {
   control('Слушать', () => say(answer.toLowerCase()));
@@ -58,38 +61,16 @@ function playMission(q, complete) {
    const [a, b = a] = word.split(':');
    return [{text:a, pair}, {text:b, pair}];
   }));
-  let first = null;
-  let found = 0;
-  let waiting = false;
   board.classList.add('mission-pairs');
   if (cfg.settings?.mode !== 'text' && deck.some(card => artwork?.source(card.text))) {
    board.classList.add('mission-pairs-illustrated');
   }
-  goal.textContent = 'Пары 0 / ' + count;
-  for (const card of deck) {
-   tile('?', b => {
-    if (waiting || first?.b === b) return;
-    const art = cfg.settings?.mode !== 'text' && picture(card.text, 'mission-pair-art');
-    b.replaceChildren(...(art ? [art] : []), e('span', '', card.text));
-    if (!first) { first = {b, card}; return; }
-    const previous = first;
-    first = null;
-    if (previous.card.pair === card.pair) {
-     previous.b.disabled = b.disabled = true;
-     goal.textContent = 'Пары ' + (++found) + ' / ' + count;
-     message.textContent = previous.card.text + ' · ' + card.text;
-     if (found === count) win();
-     else window.LogoFeedback?.answer(true);
-    } else {
-     waiting = true;
-     miss('Запомни их места и попробуй ещё.');
-     timer = setTimeout(() => {
-      previous.b.textContent = b.textContent = '?';
-      waiting = false;
-     }, 950);
-    }
-   });
-  }
+  goal.textContent='Пары 0 из '+count;
+  message.textContent='Открой две карточки.';
+  const hint=cfg.settings?.hints!==false?control('Посмотреть карточки',()=>{if(peek())hint.disabled=true;}):null;
+  const peek=memoryDeck(board,deck,message,found=>{goal.textContent='Пары '+found+' из '+count;},win,{
+   cardClass:'mission-tile',artClass:'mission-pair-art',onStart:()=>{if(hint)hint.disabled=true;}
+  });
   return;
  }
  if (cfg.level === 3) {
@@ -100,12 +81,22 @@ function playMission(q, complete) {
   const wheels = letters.map(letter => shuffle([letter, ...shuffle(extra).slice(0, difficulty === 'hard' ? 4 : 2)]));
   const values = wheels.map((wheel, i) => wheel.findIndex(ch => ch !== letters[i]));
   wheels.forEach((wheel, i) => {
-   tile(wheel[values[i]], b => {
-    values[i] = (values[i] + 1) % wheel.length;
+   function turn(b,delta){
+    if(done)return;
+    values[i] = (values[i] + delta + wheel.length) % wheel.length;
     b.textContent = wheel[values[i]];
     b.setAttribute('aria-label', 'Диск ' + (i + 1) + ', ' + b.textContent);
     if (wheels.every((w, j) => w[values[j]] === letters[j])) win();
-   }).classList.add('dial');
+    else message.textContent='Совпало '+wheels.filter((w,j)=>w[values[j]]===letters[j]).length+' из '+letters.length+'.';
+   }
+   const disk=tile(wheel[values[i]],b=>turn(b,1));
+   disk.setAttribute('aria-label','Диск '+(i+1)+', '+disk.textContent);
+   disk.classList.add('dial');
+   disk.addEventListener('keydown',event=>{
+    if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+    event.preventDefault();
+    turn(disk,event.key==='ArrowRight'?1:-1);
+   });
   });
   message.textContent = 'Нажимай на диски, чтобы менять буквы.';
   return;
@@ -118,18 +109,25 @@ function playMission(q, complete) {
    [mix[0],mix[other]] = [mix[other],mix[0]];
   }
   if (mix.join('') === answer) mix.push(mix.shift());
-  mix.forEach(ch => tile(ch, b => {
+  function exchange(first,second){
+   if(done||first===second)return;
+   [first.textContent,second.textContent]=[second.textContent,first.textContent];
+   selected?.classList.remove('chosen');
+   selected=null;
+   if(board.textContent===answer)win();
+   else message.textContent='Меняй буквы, пока слово не соберётся.';
+  }
+  const keys=mix.map(ch => ({bin:tile(ch, b => {
    if (!selected) {
     selected = b;
     b.classList.add('chosen');
     return;
    }
-   [selected.textContent, b.textContent] = [b.textContent, selected.textContent];
-   selected.classList.remove('chosen');
-   selected = null;
-   if (board.textContent === answer) win();
-  }));
-  message.textContent = 'Коснись двух букв, чтобы обменять их.';
+   if(selected===b){selected.classList.remove('chosen');selected=null;return;}
+   exchange(selected,b);
+  })}));
+  for(const key of keys)connectTileDrag(key.bin,keys,target=>exchange(key.bin,target.bin));
+  message.textContent = 'Перетащи одну букву на другую или нажми на обе.';
   return;
  }
  if (type === 'trail') {
@@ -141,7 +139,7 @@ function playMission(q, complete) {
   cells.forEach((cell, i) => { choices[cell] = letters[i]; });
   const steps = [];
   board.classList.add('mission-grid');
-  choices.forEach((ch, index) => tile(ch, b => {
+  const trail=choices.map((ch, index) => tile(ch, b => {
    if (steps.includes(index)) return;
    const last = steps.at(-1);
    if (ch !== letters[steps.length] || (last !== undefined && !neighbors(last, index, 4))) {
@@ -153,6 +151,8 @@ function playMission(q, complete) {
    message.textContent = steps.map(i => choices[i]).join(' · ');
    if (steps.length === letters.length) win();
   }));
+  board.addEventListener('keydown',event=>moveGridFocus(board,event));
+  if(difficulty==='easy')trail[cells[0]].classList.add('mission-trail-start');
   control('Отменить шаг', () => {
    if (steps.length) board.children[steps.pop()].classList.remove('chosen');
    message.textContent = steps.map(i => choices[i]).join(' · ');
@@ -164,36 +164,61 @@ function playMission(q, complete) {
   const consonants = ['rain-window','hard-sign','double-ink'].includes(cfg.id);
   missing = missing.filter(i => /[АЕЁИОУЫЭЮЯ]/.test(letters[i]) !== consonants);
  }
- const slots = letters.map((ch, i) => missing.includes(i) ? '＿' : ch);
- const progressLine = e('div', 'mission-goal', slots.join(''));
+ if(!missing.length)missing=letters.map((_,index)=>index);
+ const progressLine=e('div','mission-goal mission-word-slots');
+ const destinations=[];
+ let selectedSlot=null;
+ for(const [index,ch] of letters.entries()){
+  if(!missing.includes(index)){progressLine.append(e('span','mission-letter-fixed',ch));continue;}
+  const bin=button('mission-letter-slot','＿',()=>{
+   selectedSlot?.bin.setAttribute('aria-pressed','false');
+   selectedSlot=destination;
+   bin.setAttribute('aria-pressed','true');
+  });
+  bin.setAttribute('aria-label','Место '+(index+1));
+  bin.setAttribute('aria-pressed','false');
+  const destination={bin,index};
+  destinations.push(destination);
+  progressLine.append(bin);
+ }
  area.append(progressLine);
  let filled = 0;
  const choices = shuffle([...missing.map(i => letters[i]), ...shuffle(extra).slice(0, difficulty === 'hard' ? 3 : 1)]);
  if (type === 'reverse') goal.textContent = [...letters].reverse().join('');
  if (type === 'flash') {
   board.hidden = true;
+  progressLine.hidden=true;
   const hide = control('Запомнил', () => {
    goal.textContent = 'Вспомни слово';
    clue?.classList.add('mission-cue-concealed');
    hide.hidden = true;
    board.hidden = false;
+   progressLine.hidden=false;
   });
   if (cfg.settings?.hints !== false) control('Вспомнить', () => {
    goal.textContent = answer;
    clue?.classList.remove('mission-cue-concealed');
    board.hidden = true;
+   progressLine.hidden=true;
    hide.hidden = false;
   });
  }
- choices.forEach(ch => tile(ch, b => {
-  const index = missing[filled];
-  if (letters[index] !== ch) { miss('Попробуй другую букву.'); return; }
+ function place(b,destination){
+  if(done||!destination||destination.bin.disabled||b.disabled)return;
+  if (letters[destination.index] !== b.textContent) { miss('Попробуй другую букву.'); return; }
   b.disabled = true;
-  slots[index] = ch;
-  progressLine.textContent = slots.join('');
-  message.textContent = '';
+  destination.bin.disabled=true;
+  selectedSlot?.bin.setAttribute('aria-pressed','false');
+  selectedSlot=null;
+  destination.bin.textContent=b.textContent;
+  destination.bin.setAttribute('aria-label','Место '+(destination.index+1)+': '+b.textContent);
+  message.textContent='Буква на месте.';
   if (++filled === missing.length) win();
- }));
+ }
+ for(const ch of choices){
+  const letter=tile(ch,b=>place(b,selectedSlot||destinations.find(slot=>!slot.bin.disabled)));
+  connectTileDrag(letter,destinations,slot=>place(letter,slot));
+ }
 }
 
 function neighbors(a, b, width) {
@@ -220,7 +245,9 @@ function expedition(type, word, board, tools, message, control, tile, win, miss,
  const rewards = e('div', 'mission-rewards');
  tools.append(rewards);
  let queue = [];
- const directions = [[-5,'↑'],[-1,'←'],[1,'→'],[5,'↓']];
+ let running=false;
+ const footprints=new Set([0]);
+ const directions = [[-5,'↑','Вверх','ArrowUp'],[-1,'←','Влево','ArrowLeft'],[1,'→','Вправо','ArrowRight'],[5,'↓','Вниз','ArrowDown']];
  const scenery = {
   'fox-courier':'🪵','mouse-shop':'📦','snow-pilot':'🧊','moon-base':'☄️',
   'bamboo-gate':'🎋','honey-gate':'🌳','owl-night':'🌲','frog-night':'🪷',
@@ -248,9 +275,10 @@ function expedition(type, word, board, tools, message, control, tile, win, miss,
    if (i === position) label = cfg.icon === '✦' ? '🧭' : cfg.icon;
    b.textContent = label;
    b.className = 'mission-tile' + (i === position ? ' hero' : '');
+   if (!covered&&i!==position&&footprints.has(i)) b.classList.add('route-visited');
    if (!covered && walls.includes(i)) b.classList.add('obstacle');
    if (isClosed(i)) b.classList.add('closed');
-   b.setAttribute('aria-label', 'Клетка ' + (i + 1) + ' ' + label);
+   b.setAttribute('aria-label',(i===position?'Ты здесь. ':'')+'Клетка '+(i+1)+(label?' · '+label:''));
   });
   let preview = position;
   for (const delta of queue) {
@@ -272,6 +300,7 @@ function expedition(type, word, board, tools, message, control, tile, win, miss,
    return false;
   }
   position = next;
+  footprints.add(position);
   step++;
   moves++;
   if (gems.delete(position)) {
@@ -297,6 +326,7 @@ function expedition(type, word, board, tools, message, control, tile, win, miss,
   return true;
  }
  function command(delta) {
+  if(locked||running)return;
   if (type === 'code') {
    if (queue.length < 8) queue.push(delta);
    else message.textContent = 'Запусти программу из восьми шагов.';
@@ -309,13 +339,35 @@ function expedition(type, word, board, tools, message, control, tile, win, miss,
    else message.textContent = 'Выбери соседнюю клетку или стрелку.';
   }));
  }
- for (const [delta, arrow] of directions) control(arrow, () => command(delta));
+ for (const [delta,arrow,label] of directions) control(arrow,()=>command(delta)).setAttribute('aria-label',label);
+ function keyboard(event){
+  const direction=directions.find(entry=>entry[3]===event.key);
+  if(!direction)return;
+  event.preventDefault();
+  command(direction[0]);
+ }
+ tools.addEventListener('keydown',keyboard);
+ board.addEventListener('keydown',keyboard);
  if (type === 'code') {
-  control('Стереть', () => { queue.pop(); message.textContent = ''; draw(); });
-  control('Пуск', () => {
-   for (const delta of queue) if (!move(delta)) break;
-   queue = [];
-   draw();
+  const erase=control('Стереть',()=>{if(!running){queue.pop();message.textContent='';draw();}});
+  const launch=control('Пуск',()=>{
+   if(running||!queue.length)return;
+   running=true;
+   launch.disabled=erase.disabled=true;
+   const delay=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:145;
+   function execute(){
+    const continued=move(queue.shift());
+    if(!continued||!queue.length){
+     queue=[];
+     running=false;
+     launch.disabled=erase.disabled=locked;
+     draw();
+     return;
+    }
+    draw();
+    timer=setTimeout(execute,delay);
+   }
+   execute();
   });
  }
  if (type === 'tide') control('Ждать', () => command(0));

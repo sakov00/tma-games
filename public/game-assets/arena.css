@@ -1,0 +1,202 @@
+.round-layout {
+ display:grid;
+ gap:12px;
+ align-items:start;
+}
+.round-brief,.round-playfield {min-width:0}
+.round-brief .game-question {
+ text-wrap:balance;
+ scroll-margin-top:calc(64px + max(env(safe-area-inset-top),calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px))));
+}
+.round-playfield > .activity,.round-playfield > .mission {margin:0 auto}
+.round-playfield > .activity {max-width:720px}
+.round-playfield > .mission {max-width:560px}
+.round-layout.round-phrase .round-brief .game-question {color:#62446d}
+.mission.mission-dial {background:#f4ede0}
+.mission:is(.mission-holes,.mission-build,.mission-reverse,.mission-flash) {background:#edf1fb}
+.mission:is(.mission-trail,.mission-swap) {background:#e8f3e7}
+.round-layout [hidden] {display:none}
+.round-brief .clue-hidden {visibility:hidden}
+.round-brief :is(.scene,.expanded-stage) {margin:0}
+.round-brief > .listen {margin:8px auto 0}
+.round-brief .activity-counter {margin-block:8px}
+.round-brief > .activity-control {display:block;margin-inline:auto;max-width:100%}
+.count-pile {
+ display:grid;
+ grid-template-columns:repeat(auto-fit,minmax(35px,1fr));
+ gap:6px;
+ min-height:58px;
+ padding:8px;
+ background:#e9f2ee;
+ border:1px solid #bdd6ce;
+ border-radius:14px;
+}
+.count-cube {
+ display:grid;
+ place-items:center;
+ min-height:37px;
+ border-radius:8px;
+ background:#c5e7d8;
+ color:#174f43;
+ box-shadow:inset -3px -4px #a6cfbb;
+ font-weight:800;
+}
+.count-controls {display:grid;grid-template-columns:1fr 1fr 2fr;gap:6px}
+.count-controls .activity-control {padding-inline:3px}
+[data-game] .game-top {gap:6px}
+.game-audio {position:relative;flex:none}
+.game-audio summary,[data-game] .game-top .game-settings summary {
+ border:1px solid #d5e0dc;
+ border-radius:14px;
+ min-height:44px;
+ display:grid;
+ place-items:center;
+ list-style:none;
+ cursor:pointer;
+ padding:6px 9px;
+ font-size:.84rem;
+ font-weight:750;
+ background:#fff;
+ color:var(--deep);
+}
+.game-audio summary::-webkit-details-marker,[data-game] .game-top .game-settings summary::-webkit-details-marker {display:none}
+.game-audio > div {
+ position:absolute;
+ inset-inline-end:0;
+ inset-block-start:calc(100% + 5px);
+ min-width:155px;
+ z-index:21;
+ border:1px solid #b9d1c5;
+ border-radius:14px;
+ background:#fff;
+ box-shadow:0 8px 25px #163c3730;
+}
+[data-game] .game-audio .feedback-controls {display:grid;gap:4px;padding:8px;margin:0}
+[data-game] .game-audio .feedback-controls button {width:100%;margin:0}
+#game-round-settings {display:contents}
+[data-game] .game-top .game-settings {margin:0;padding:0;border:0;background:none}
+[data-game] .game-top .game-settings summary {width:44px;font-size:1.15rem}
+[data-game] .game-top .game-settings form {
+ position:absolute;
+ inset-inline-end:0;
+ inset-block-start:calc(100% + 5px);
+ width:min(400px,100%);
+ max-height:calc(100dvh - 110px - var(--tg-safe-area-inset-top,0px) - var(--tg-content-safe-area-inset-top,0px));
+ overflow:auto;
+ overscroll-behavior:contain;
+ margin:0;
+ padding:10px;
+ border:1px solid #b9d1c5;
+ border-radius:14px;
+ background:#fff;
+ box-shadow:0 8px 25px #163c3730;
+}
+body[data-game] .game-shell {
+ padding-inline:
+  max(12px,env(safe-area-inset-left),calc(var(--tg-safe-area-inset-left,0px) + var(--tg-content-safe-area-inset-left,0px)))
+  max(12px,env(safe-area-inset-right),calc(var(--tg-safe-area-inset-right,0px) + var(--tg-content-safe-area-inset-right,0px)));
+ padding-bottom:max(12px,env(safe-area-inset-bottom),calc(var(--tg-safe-area-inset-bottom,0px) + var(--tg-content-safe-area-inset-bottom,0px)));
+}
+[data-game] .game-top a:focus-visible,[data-game] .game-top summary:focus-visible,
+[data-game] .phrase-slot:focus-visible,[data-game] .mission-letter-slot:focus-visible {
+ outline:3px solid #324ca4;
+ outline-offset:2px;
+}
+[data-game] .game-panel > .game-theme {max-height:clamp(54px,15dvh,132px);margin-bottom:10px}
+[data-game] .game-panel > .game-theme .game-theme-art {height:100%}
+[data-game] .phrase-tray {
+ display:flex;
+ gap:6px;
+ flex-wrap:wrap;
+ align-items:stretch;
+ padding:8px;
+ min-height:56px;
+ background:var(--wash,#f4f6fa);
+}
+.phrase-slot,.mission-letter-slot,.mission-letter-fixed {
+ display:grid;
+ place-items:center;
+ min-width:44px;
+ min-height:46px;
+ border:2px dashed #7ca99c;
+ background:#f6faf8;
+ color:#2c6259;
+ border-radius:10px;
+ padding:5px 8px;
+ font-weight:750;
+ overflow-wrap:anywhere;
+ text-align:center;
+}
+.phrase-slot {flex:1 1 43px}
+.phrase-slot.phrase-placed,.mission-letter-slot:disabled {background:#d9efe3;border-style:solid}
+.phrase-slot.phrase-error {border:2px solid #a34a24;background:#fbe5da;color:#743013}
+.phrase-slot .object-art,.phrase-tokens .object-art {width:clamp(32px,9vw,54px);max-width:100%;height:auto;margin-inline:auto}
+.phrase-tokens .token {min-height:46px;padding:7px 10px;overflow-wrap:anywhere}
+.phrase-tokens .token.delivered {opacity:.55}
+.phrase-status {text-align:center;min-height:1.55em;color:var(--deep,#315d4a);font-weight:690}
+[data-game] :is(.phrase-tokens .token,.phrase-slot,.mission-swap .mission-tile,
+.mission-holes .mission-board .mission-tile,.mission-reverse .mission-board .mission-tile,
+.mission-flash .mission-board .mission-tile) {touch-action:none;user-select:none;position:relative}
+[data-game] .tile-dragging {z-index:7;cursor:grabbing;box-shadow:0 6px 18px #293d3970}
+[data-game] .drop-hover {outline:3px solid #187d6c;outline-offset:1px}
+.mission-word-slots {display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-bottom:0}
+.mission-prompt {display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:6px}
+.mission-prompt .mission-cue-art {width:58px;margin:0}
+.mission-prompt .mission-goal {width:auto;margin:0;min-width:0}
+.mission-letter-fixed {background:#fff;border-style:solid}
+:is(.phrase-slot,.mission-letter-slot)[aria-pressed=true] {outline:3px solid #284ca9}
+.mission-board .mission-trail-start {outline:2px solid #177359}
+.mission-grid .route-visited {background:#dfede6}
+.mission-grid .obstacle {background:#e8e2d5}
+.mission-grid .closed {border:2px dashed #487a96;background:#e6f4ff}
+.mission-grid .hero {border:2px solid #b05f24;background:#ffe0a6}
+.memory-grid,.mission-pairs {
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:6px;
+}
+[data-game] .memory-grid .memory-card,.mission-pairs .mission-tile {
+ min-width:0;
+ min-height:clamp(59px,11dvh,98px);
+ padding:6px 3px;
+ overflow-wrap:anywhere;
+}
+.memory-grid .memory-card.revealed,.mission-pairs .mission-tile.revealed {
+ border:2px solid #398174;
+ background:#fff;
+}
+.memory-grid .memory-card.matched,.mission-pairs .mission-tile.matched {background:#d9efe3;border-color:#76a992}
+.memory-grid .memory-card img,.mission-pairs .mission-pair-art {
+ width:clamp(29px,13vw,56px);
+ max-width:100%;
+ height:auto;
+ margin:0 auto 2px;
+}
+@media (orientation:landscape) and (min-width:570px) {
+ .round-layout {grid-template-columns:minmax(135px,.75fr) minmax(0,2fr);gap:14px}
+ .round-layout .round-brief .game-question {font-size:clamp(16px,2.7vw,22px)}
+ .round-brief :is(.scene,.expanded-stage,.cue) {min-height:0;padding:6px}
+ .round-brief .scene-object {max-width:36%;width:70px}
+ .round-brief .target-letter {width:55px;font-size:39px}
+ .round-brief .scene-word {font-size:clamp(14px,2.25vw,19px);padding:5px}
+ .round-brief .stage-art {max-block-size:84px;object-fit:contain}
+ .round-brief .quest-path {margin-block:4px}
+ .round-playfield .mission-map {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:6px 10px}
+ .mission-map .mission-board {grid-column:1;grid-row:2 / span 2}
+ .mission-map .mission-controls {grid-column:2;grid-row:1 / span 3;align-content:start;margin-top:0}
+ .mission-map .mission-prompt {grid-column:1;margin:0}
+ .mission-map .mission-status {grid-column:1 / -1;margin:0}
+ .mission-map .mission-cue-art {display:none}
+ .mission-map .mission-grid .mission-tile {min-height:42px}
+ .round-layout :is(.memory-grid,.mission-pairs) {grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media (orientation:landscape) and (max-height:540px) {
+ [data-game] .game-panel > .game-theme,[data-game] .game-shell > .caption {display:none}
+ [data-game] .game-panel {padding:8px 11px}
+ [data-game] .game-panel h1 {font-size:clamp(17px,3vw,24px);margin:0 0 4px}
+ [data-game] .game-progress {margin:4px 0 8px;height:9px}
+ [data-game] .game-settings {margin:2px 0}
+ .round-playfield .activity {gap:6px}
+ .round-layout :is(.activity-instructions,.activity-status,.mission-rule,.mission-route) {font-size:.84rem}
+ .round-playfield .mission {padding:6px}
+ .round-layout :is(.memory-grid .memory-card,.mission-pairs .mission-tile) {min-height:51px;font-size:.81rem}
+}

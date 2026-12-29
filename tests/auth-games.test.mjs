@@ -52,7 +52,10 @@ for(const g of games)test('complete '+g.id,()=>{
   for(const q of rounds){
    if(cfg.mode==='mission'){
     solveMission(root, cfg, q);
-   }else if(cfg.mode==='phrase'){
+   }else if(q.words){
+    if(cfg.id==='picture-sequence'){
+     findClass(root,'round-playfield').children.find(b=>b.textContent==='Запомнил порядок').click();
+    }
     for(const word of q.words){const tokens=findClass(root,'tokens');tokens.children.find(b=>b.textContent===word&&!b.disabled).click();}
    }else{
     solveActivity(root,q,stepFrame);
@@ -70,11 +73,51 @@ for(const g of games)test('complete '+g.id,()=>{
 });
 
 function solveActivity(root,q,stepFrame){
+ if(q.chain){
+  const slots=findClass(root,'chain-board').children;
+  const tiles=findClass(root,'chain-rack').children;
+  const first=q.chain.gaps[0];
+  tiles.find(tile=>tile.textContent!==q.chain.sequence[first]).click();
+  slots[first].click();
+  assert.match(findClass(root,'activity-status').textContent,/ещё/);
+  assert.equal(slots[first].disabled,false);
+  for(const index of q.chain.gaps){
+   tiles.find(tile=>!tile.disabled&&tile.textContent===q.chain.sequence[index]).click();
+   slots[index].click();
+   assert.equal(slots[index].disabled,true);
+  }
+  return;
+ }
  const expected=q.options[q.correct];
  const answer=typeof expected==='string'?expected:expected.text;
  const activity=findClass(root,'activity');
  assert.ok(activity);
- if(activity.classList.contains('activity-sort')){
+ if(activity.classList.contains('activity-count')){
+  const [remove,add,check]=findClass(activity,'count-controls').children;
+  assert.ok(remove.disabled);
+  check.click();
+  assert.match(findClass(activity,'activity-status').textContent,/ещё/);
+  for(let i=0;i<Number(answer);i++)add.click();
+  check.click();
+  assert.ok(check.disabled);
+ }else if(activity.classList.contains('activity-race')){
+  const carLanes=findClass(activity,'race-controls').children;
+  const road=findClass(activity,'race-checkpoint');
+  const stage=findClass(activity,'activity-counter');
+  const toggle=activity.children.find(child=>child.textContent==='Начать рейс');
+  carLanes[road.children.findIndex(item=>item.textContent==='🚧')].click();
+  toggle.click();
+  for(let i=0;i<75;i++)stepFrame();
+  assert.match(findClass(activity,'activity-status').textContent,/ещё/);
+  for(let checkpoint=0;checkpoint<3;checkpoint++){
+   const label=stage.textContent;
+   const lane=road.children.findIndex(item=>checkpoint===1?item.textContent===answer:item.textContent!=='🚧');
+   assert.ok(lane>=0);
+   carLanes[lane].click();
+   for(let i=0;i<80&&stage.textContent===label&&!toggle.disabled;i++)stepFrame();
+  }
+  assert.equal(toggle.disabled,true);
+ }else if(activity.classList.contains('activity-sort')){
   const cards=findClass(root,'cargo-deck').children;
   const [yes,no]=findClass(root,'cargo-bins').children;
   const correct=cards.find(card=>card.textContent===answer);
