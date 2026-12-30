@@ -4,6 +4,12 @@ import {readFileSync,statSync,readdirSync} from 'node:fs';
 import {createContext,runInContext} from 'node:vm';
 import {games, gameFamilies, gameMetadata} from '../functions/utils/games.ts';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const webp=(file,label)=>{
+ const data=readFileSync(new URL('../'+file,import.meta.url));
+ assert.equal(data.toString('ascii',0,4),'RIFF',label);
+ assert.equal(data.toString('ascii',8,12),'WEBP',label);
+};
+
 test('each game has a distinct title and description, with cumulative access by tier',()=>{
  for(const field of ['name','description']){
   assert.equal(new Set(games.map(game=>game[field])).size,186);
@@ -34,10 +40,9 @@ function boot(cfg){
 }
 const findClass=(r,cls)=>r.classList.contains(cls)?r:r.children.map(x=>findClass(x,cls)).find(Boolean);
 function config(game){const html=read('public/games/'+game.id+'/index.html');return JSON.parse(html.match(/<script type="application\/json" id="game-data">([\s\S]*?)<\/script>/)[1]);}
-test('all 126 original games have a distinct playable scene and a valid vector prop',()=>{
+test('all 126 original games have a distinct playable scene and a valid raster prop',()=>{
  const entries=runInContext(read('public/game-assets/scenarios.js')+'\nlegacyScenarios',createContext({}));
  const old=games.filter(game=>config(game).mode!=='play');
- const sheet=read('public/game-assets/play-art/world.svg');
  assert.equal(old.length,126);
  assert.deepEqual(Object.keys(entries).toSorted(),old.map(game=>game.id).toSorted());
  const actions=new Set(['cargo','wagon','stage','album','evidence','launch','grow','join','route','stamp','switch','winch','gate','recipe','scan','trail','film','restore']);
@@ -51,7 +56,7 @@ test('all 126 original games have a distinct playable scene and a valid vector p
   const [action,title,targets,ending,icon]=entries[game.id];
   assert.ok(actions.has(action)&&title&&ending,game.id);
   assert.ok(targets.split(' / ').length>=(action==='route'?3:2),game.id);
-  assert.ok(sheet.includes('<symbol id="'+icon+'"'),game.id);
+  webp('public/game-assets/play-art/props/'+icon+'.webp',game.id);
   assert.match(html,/\/game-assets\/scenarios\.js/);
   assert.match(html,/\/game-assets\/scenario-play\.js/);
   assert.match(html,/\/game-assets\/scenario\.css/);
@@ -74,7 +79,7 @@ test('all games use the catalog family and each family has two complete new game
   const html=read('public/games/'+game.id+'/index.html');
   assert.match(html,/\/game-assets\/play\.js/);
   assert.match(html,/\/game-assets\/play\.css/);
-  assert.match(read('public/game-assets/play-art/'+family+'.svg'),/^<svg /,family);
+  webp('public/game-assets/play-art/'+family+'.webp',family);
   if(cfg.mode!=='play')continue;
   assert.equal(cfg.name,game.name);
   assert.ok(cfg.plays.length>=2&&cfg.finale,game.id);
@@ -233,9 +238,11 @@ test('illustrated cards exist and every target generates distinct playable tasks
  const terms=runInContext('speechGameArt.terms.map(w=>[w,speechGameArt.source(w)])',c);
  assert.equal(new Set(terms.map(([,path])=>path)).size,1000);
  for(const [word,path] of terms){
-  const data=readFileSync(new URL('../public'+path,import.meta.url));
-  if(path.endsWith('.svg'))assert.match(data.toString('utf8'),/^<svg\b/,word);
-  else assert.equal(data.readUInt16BE(0),0xffd8,word);
+  if(path.endsWith('.webp'))webp('public'+path,word);
+  else {
+   assert.match(path,/\.jpg$/,word);
+   assert.equal(readFileSync(new URL('../public'+path,import.meta.url)).readUInt16BE(0),0xffd8,word);
+  }
  }
  const dictionary=runInContext('new Set(exerciseWords.map(x=>x.word))',c);
  for(const [word] of art)assert.ok(dictionary.has(word),word);

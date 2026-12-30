@@ -4,7 +4,7 @@ const cataloguePlay = (() => {
  const split = value => Array.isArray(value)?value:value?value.split(','):[];
  const fields = value => split(value).map(term => term.split('~'));
  const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
- const artURL = family => '/game-assets/play-art/'+family+'.svg';
+ const artURL = family => '/game-assets/play-art/'+family+'.webp';
  const tone = (kind, message, status) => {
   if(kind==='miss') mistakes++;
   window.LogoFeedback?.answer(kind!=='miss');
@@ -83,20 +83,27 @@ const cataloguePlay = (() => {
   const [type,,first,second,third]=entry;
   const area=e('section','play-stage play-'+cfg.family);
   area.setAttribute('data-family',cfg.family);
-  area.append(visual(cfg.family));
+  if(!playableStage)area.append(visual(cfg.family));
   const work=e('div','play-interaction');
   const status=e('p','play-status');
   status.setAttribute('role','status');
   const context={
    area:work,stage:area,status,
-   miss:message=>tone('miss',message||'Попробуй ещё.',status),
+   miss:message=>{
+    tone('miss',message||'Попробуй ещё.',status);
+    area.classList.remove('play-complete');
+    area.classList.add('play-miss');
+    if(!reduced())status.animate?.([{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:190});
+   },
    win:message=>{
     if(locked)return;
     locked=true;
+    area.classList.remove('play-miss');
     area.classList.add('play-complete');
     for(const element of work.querySelectorAll('button'))element.disabled=true;
     tone('win',message,status);
-    complete();
+    if(!playableStage||reduced())complete();
+    else timer=setTimeout(complete,520);
    }
   };
   area.append(work,status);
@@ -145,7 +152,7 @@ const cataloguePlay = (() => {
   const actor=e('span','play-actor');
   if(family==='race'){
    const vehicle=e('img','play-picture');
-   vehicle.src='/game-assets/play-art/vehicle.svg';
+   vehicle.src='/game-assets/play-art/vehicle.webp';
    vehicle.alt='';
    actor.append(vehicle);
   }else actor.append(picture(cfg.cover,'play-picture')||e('span','',cfg.icon||'◆'));
@@ -159,12 +166,15 @@ const cataloguePlay = (() => {
    lifeline.textContent='Жизни: '+raceLives+' из 3';
    box.append(lifeline);
   }
-  const buttons=choices.map((term,index)=>card(term,()=>{
-   if(travelling)return;
+  function steer(index) {
    lane=index;
    actor.style.setProperty('--play-lane',String((index+.5)/choices.length*100)+'%');
    actor.style.setProperty('--play-gap',String(50-(index+.5)/choices.length*100)+'%');
    buttons.forEach((item,i)=>item.setAttribute('aria-pressed',String(i===index)));
+  }
+  const buttons=choices.map((term,index)=>card(term,()=>{
+   if(travelling)return;
+   steer(index);
    if(!['aim','crane','delivery','switch'].includes(family))resolve();
    else status.textContent='Выбрано: '+term;
   },{caption:!auditory,image:!withoutArt}));
@@ -206,7 +216,19 @@ const cataloguePlay = (() => {
    event.preventDefault();
    next.focus();
   });
-  if(['aim','crane','delivery','switch'].includes(family))controls(box,button('activity-control',{aim:'Поймать',crane:'Опустить захват',delivery:'Доставить',switch:'Переключить'}[family],resolve));
+  if(['aim','crane','delivery','switch'].includes(family)){
+   const trigger=button('activity-control',{aim:'Поймать',crane:'Опустить захват',delivery:'Доставить',switch:'Переключить'}[family],resolve);
+   controls(box,trigger);
+   const target={bin:trigger};
+   buttons.forEach((card,index)=>{
+    card.classList.add('play-action-card');
+    connectTileDrag(card,[target],()=>{
+     if(travelling)return;
+     steer(index);
+     resolve();
+    });
+   });
+  }
  }
 
  function place({area,status,miss,win},bins,items) {
@@ -245,7 +267,7 @@ const cataloguePlay = (() => {
   const wardrobe=e('div','play-wardrobe');
   const hero=e('div','play-avatar');
   const base=e('img','play-avatar-base');
-  base.src='/game-assets/play-art/actor.svg';
+  base.src='/game-assets/play-art/actor.webp';
   base.alt='Персонаж';
   hero.append(base);
   const layers=new Map();
@@ -270,7 +292,7 @@ const cataloguePlay = (() => {
    selected=value;
    for(const candidate of tile.parentElement.children)candidate.classList.toggle('play-selected',candidate===tile);
    put(value,value[1]);
-  },targets,(value,_tile,target)=>put(value,target.slot));
+  },[...targets,{bin:hero}],(value,_tile,target)=>put(value,target.slot||value[1]));
   controls(box,button('activity-control','Показать наряд',()=>{
    if(!wanted.every(([label,slot])=>chosen.get(slot)===label)){
     miss('Посмотри на заказ и замени неподходящие вещи.');
@@ -290,6 +312,7 @@ const cataloguePlay = (() => {
    layer.replaceChildren();
    addPicture(layer,label);
    if(!layer.children.length)layer.append(e('span','',label));
+   if(!reduced())layer.animate?.([{scale:'.84',opacity:.2},{scale:'1.1',opacity:1},{scale:'1'}],{duration:280,easing:'ease-out'});
    status.textContent='Надето: '+label;
   }
  }
@@ -390,7 +413,7 @@ const cataloguePlay = (() => {
   const floor=e('div','play-performance-floor');
   const actor=e('img','play-performance-actor');
   actor.alt='';
-  actor.src='/game-assets/play-art/actor.svg';
+  actor.src='/game-assets/play-art/actor.webp';
   const excerpt=line.toLowerCase();
   const known=[['стул','стул'],['мяч','мяч'],['книг','книга'],['цвет','цветок'],['зайчик','заяц'],['яблок','яблоко'],['ламп','лампа']];
   const item=known.find(([stem])=>excerpt.includes(stem))?.[1]||object;
@@ -484,18 +507,13 @@ const cataloguePlay = (() => {
   for(const [index,term] of answer.entries())labels[correctCells[index]]=term;
   const visited=[];
   let beat=0,drawing=false;
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  const line=document.createElementNS('http://www.w3.org/2000/svg','polyline');
-  svg.setAttribute('viewBox','0 0 4 4');
-  svg.setAttribute('preserveAspectRatio','none');
-  svg.setAttribute('aria-hidden','true');
-  svg.append(line);
+  const trail=trailCanvas('play-trace-line');
   const cells=labels.map((label,index)=>{
    const tile=card(label,()=>step(index),{image:false});
    tile.dataset.step=String(index);
    return tile;
   });
-  board.append(svg,...cells);
+  board.append(trail,...cells);
   board.addEventListener('keydown',event=>moveGridFocus(board,event));
   if(!phases){
    board.addEventListener('pointerdown',event=>{
@@ -555,7 +573,7 @@ const cataloguePlay = (() => {
   function paint() {
    undo.disabled=visited.length===0;
    play.disabled=visited.length!==answer.length;
-   line.setAttribute('points',visited.map(index=>(index%4+.5)+','+(Math.floor(index/4)+.5)).join(' '));
+   paintTrail(trail,visited,4,'#1a7585');
    for(const [index,tile] of cells.entries()){
     tile.classList.toggle('play-selected',visited.includes(index));
     tile.classList.toggle('play-blocked',!visited.includes(index)&&blocked(index));
@@ -569,7 +587,11 @@ const cataloguePlay = (() => {
   const box=panel(area,'Составь очередь, затем запусти её.');
   const vista=e('div','play-command-world');
   const path=commands.map((_,index)=>e('span','play-command-stop',String(index+1)));
-  vista.append(...path);
+  const vehicle=picture(cfg.cover,'play-command-vehicle')||e('span','play-command-vehicle','◆');
+  const course=e('div','play-command-course');
+  course.style.setProperty('--command-stops',String(path.length));
+  course.append(...path,vehicle);
+  vista.append(course);
   box.append(vista);
   const line=e('div','play-order');
   const chosen=[];
@@ -587,6 +609,7 @@ const cataloguePlay = (() => {
    const last=chosen.pop();
    if(last){last.token.remove();last.tile.disabled=false;}
    for(const stop of path)stop.classList.remove('play-selected');
+   course.style.setProperty('--command-progress','0');
   });
   const go=button('activity-control','Выполнить команды',()=>{
    if(running||chosen.length!==commands.length){
@@ -594,6 +617,7 @@ const cataloguePlay = (() => {
     return;
    }
    running=true;
+   course.style.setProperty('--command-progress','0');
    for(const stop of path)stop.classList.remove('play-selected');
    const advance=index=>{
     if(index===commands.length){win('Программа выполнена.');return;}
@@ -608,6 +632,7 @@ const cataloguePlay = (() => {
      return;
     }
     path[index].classList.add('play-selected');
+    course.style.setProperty('--command-progress',String(index+1));
     status.textContent='Выполнено: '+chosen[index].value;
     if(reduced())advance(index+1);
     else timer=setTimeout(()=>advance(index+1),290);

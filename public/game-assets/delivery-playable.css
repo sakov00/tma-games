@@ -50,7 +50,7 @@ body.delivery-mode .game-panel {
  inset:0;
 }
 .delivery-backdrop {
- background-image:linear-gradient(to bottom,#10435d38 0%,transparent 34%,transparent 70%,#1a2636b3 100%),url('/game-assets/delivery-playable/canyon.webp');
+ background-image:linear-gradient(to bottom,#10435d38 0%,transparent 34%,transparent 70%,#1a2636b3 100%),var(--delivery-art);
  background-size:cover;
  background-position:50% 32%;
  transform-origin:50% 33%;
@@ -135,7 +135,7 @@ body.delivery-mode .game-panel {
  inset-inline:12%;
  top:50%;
  display:grid;
- grid-template-columns:repeat(2,minmax(0,1fr));
+ grid-template-columns:repeat(var(--delivery-gates,2),minmax(0,1fr));
  gap:clamp(.5rem,5vw,2.4rem);
  transform-origin:50% 0;
 }
@@ -262,3 +262,5 @@ body.delivery-mode .finish .play-finish-art {height:7.25rem;width:min(14rem,100%
 @media(prefers-reduced-motion:reduce) {
  .delivery-stage * {animation:none!important;transition:none!important}
 }
+
+.delivery-wide .delivery-word {font-size:clamp(.7rem,2.7vw,1.05rem);overflow-wrap:anywhere}

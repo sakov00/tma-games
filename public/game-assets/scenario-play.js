@@ -52,14 +52,11 @@ const legacyScenePlay = (() => {
   return {answer:labels[0],labels};
  }
  function glyph(id,cls='scenario-symbol') {
-  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  svg.classList.add(cls);
-  svg.setAttribute('viewBox','0 0 96 96');
-  svg.setAttribute('aria-hidden','true');
-  const use=document.createElementNS('http://www.w3.org/2000/svg','use');
-  use.setAttribute('href','/game-assets/play-art/world.svg#'+id);
-  svg.append(use);
-  return svg;
+  const image=e('img',cls);
+  image.src='/game-assets/play-art/props/'+id+'.webp';
+  image.alt='';
+  image.draggable=false;
+  return image;
  }
  const iconButton=(label,icon,action,cls='scenario-action')=>{
   const control=button(cls,'',action);
@@ -97,7 +94,7 @@ const legacyScenePlay = (() => {
   frame.dataset.scenario=game.id;
   frame.dataset.interaction=kind;
   frame.style.setProperty('--scenario-hue',String([...game.id].reduce((n,c)=>(n*31+c.codePointAt(0))%360,0)));
-  const panorama=artwork?.cover(game.id);
+  const panorama=!playableStage&&artwork?.cover(game.id);
   if(panorama){
    const img=e('img','scenario-panorama');
    img.src=panorama;
@@ -106,7 +103,8 @@ const legacyScenePlay = (() => {
    frame.append(img);
   }
   const header=e('div','scenario-heading');
-  header.append(glyph(icon),e('h3','',title));
+  header.append(glyph(icon));
+  if(!playableStage)header.append(e('h3','',title));
   const status=e('p','scenario-message');
   status.setAttribute('role','status');
   const control=e('div','scenario-controls');
@@ -590,12 +588,7 @@ const legacyScenePlay = (() => {
   if(mirrored)for(let i=0;i<order.length;i++)order[i]=8-order[i];
   const board=e('div','scenario-trail');
   const selected=[];
-  const marker=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  const path=document.createElementNS('http://www.w3.org/2000/svg','polyline');
-  marker.setAttribute('viewBox','0 0 3 3');
-  marker.setAttribute('preserveAspectRatio','none');
-  marker.setAttribute('aria-hidden','true');
-  marker.append(path);
+  const marker=trailCanvas('scenario-trace-line');
   const tiles=Array.from({length:9},(_,index)=>{
    const value=letters[order.indexOf(index)]||'·';
    const tile=button('scenario-tile',value,()=>step(index));
@@ -607,6 +600,7 @@ const legacyScenePlay = (() => {
   });
   const travel=button('activity-control','Пройти по следу',()=>{
    board.classList.add('scenario-trail-complete');
+   update();
    control.append(artifact(result,game));
    finish();
   });
@@ -643,7 +637,7 @@ const legacyScenePlay = (() => {
     tile.classList.toggle('scenario-landed',selected.includes(index));
     tile.classList.toggle('scenario-first',index===order[0]&&!selected.length);
    }
-   path.setAttribute('points',selected.map(i=>(i%3+.5)+','+(Math.floor(i/3)+.5)).join(' '));
+   paintTrail(marker,selected,3,board.classList.contains('scenario-trail-complete')?'#2f8062':'#2e8798');
    undo.disabled=!selected.length;
    travel.disabled=selected.length!==order.length;
    display(selected.length?'На следе: '+letters.slice(0,selected.length).join(' · '):'Соедини элементы «'+letters.join(' · ')+'» от отмеченного начала.');
@@ -653,13 +647,8 @@ const legacyScenePlay = (() => {
   const {trace,columns}=result.question;
   const map=e('div','scenario-trail scenario-trail-replay');
   map.style.setProperty('--trail-columns',String(columns));
-  const line=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  const path=document.createElementNS('http://www.w3.org/2000/svg','polyline');
-  line.setAttribute('viewBox','0 0 '+columns+' '+columns);
-  line.setAttribute('preserveAspectRatio','none');
-  line.setAttribute('aria-hidden','true');
-  path.setAttribute('points',trace.map(({cell})=>(cell%columns+.5)+','+(Math.floor(cell/columns)+.5)).join(' '));
-  line.append(path);
+  const line=trailCanvas('scenario-trace-line');
+  paintTrail(line,trace.map(({cell})=>cell),columns,'#2e8798');
   const traveled=new Map(trace.map(({cell,label})=>[cell,label]));
   for(let cell=0;cell<columns**2;cell++){
    const chosen=traveled.has(cell);
@@ -675,6 +664,7 @@ const legacyScenePlay = (() => {
   control.append(map,iconButton('Пройти по нарисованному пути',icon,event=>{
    event.currentTarget.disabled=true;
    map.classList.add('scenario-trail-complete');
+   paintTrail(line,trace.map(({cell})=>cell),columns,'#2f8062');
    const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
    const advance=index=>{
     if(!map.isConnected)return;

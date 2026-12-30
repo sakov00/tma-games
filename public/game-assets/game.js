@@ -5,7 +5,8 @@ if(typeof location!=='undefined') { const requested=new URLSearchParams(location
 const root=$('play');let round=0,solved=0,locked=false,timer=null,runId=0,sessionId=null,mistakes=0;
 let playfield=root;
 const artwork=typeof speechGameArt==='undefined'?null:speechGameArt;
-const deliveryEdition=cfg.id==='sound-delivery'&&typeof deliveryPlayable!=='undefined';
+const raceTheme=typeof deliveryPlayable==='undefined'?null:deliveryPlayable.theme(cfg.id);
+const deliveryEdition=!!raceTheme;
 const illustrated=!!artwork&&['sound-hunt','sound-train','phrase-builder'].includes(cfg.id);
 const pictureMode=illustrated&&cfg.id!=='phrase-builder';
 if(pictureMode)cfg.pictureWords=artwork.words;
@@ -15,6 +16,32 @@ const persistedSettings=window.LogoWorkspace?.settings(cfg);if(persistedSettings
 const shuffle=a=>{const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;};
 const e=(tag,cls,text)=>{const a=document.createElement(tag);if(cls)a.className=cls;if(text!==undefined)a.textContent=text;return a;};
 const button=(cls,text,fn)=>{const b=e('button',cls,text);b.type='button';b.onclick=fn;return b;};
+const playableStage=!!cfg.family&&typeof cataloguePlay!=='undefined'&&!deliveryEdition;
+if(playableStage&&!Array.isArray(cfg.plays)&&cfg.mode!=='memory')cfg.defaultCount=3;
+function trailCanvas(className) {
+ const canvas=e('canvas',className);
+ canvas.width=canvas.height=512;
+ canvas.setAttribute('aria-hidden','true');
+ return canvas;
+}
+function paintTrail(canvas,cells,columns,color) {
+ const ctx=canvas.getContext('2d');
+ if(!ctx)return;
+ const step=canvas.width/columns;
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ if(cells.length<2)return;
+ ctx.lineWidth=step*.08;
+ ctx.strokeStyle=color;
+ ctx.lineCap=ctx.lineJoin='round';
+ ctx.beginPath();
+ for(const [index,cell] of cells.entries()){
+  const x=(cell%columns+.5)*step;
+  const y=(Math.floor(cell/columns)+.5)*step;
+  if(index)ctx.lineTo(x,y);
+  else ctx.moveTo(x,y);
+ }
+ ctx.stroke();
+}
 function picture(word,cls='object-art',description=''){
  const src=artwork?.source(word);if(!src)return null;
  const img=e('img',cls);img.src=src;img.alt=description;img.width=224;img.height=224;img.decoding='async';img.draggable=false;
@@ -58,12 +85,13 @@ function finish(total){
  const box=e('div','finish');
  if(deliveryEdition){
   const truck=e('img','play-finish-art');
-  truck.src='/game-assets/delivery-playable/truck.webp';
+  truck.src=raceTheme.vehicle;
   truck.alt='';
   box.append(truck);
  }else if(typeof cataloguePlay!=='undefined'&&cfg.family)box.append(cataloguePlay.visual(cfg.family,'play-finish-art'));
  else box.append(e('div','celebrate','🎉'));
- box.append(e('h2','',deliveryEdition?'Доставка выполнена!':'Молодец!'),e('p','',deliveryEdition?'Доставлено грузов: '+total:'Ты выполнил все '+total+' заданий.'),e('p','',`Ошибочных попыток: ${mistakes}`));
+ if(playableStage)box.classList.add('playable-finish');
+ box.append(e('h2','',deliveryEdition?raceTheme.finish:'Молодец!'),e('p','',deliveryEdition?raceTheme.score+': '+total:'Ты выполнил все '+total+' заданий.'),e('p','',`Ошибочных попыток: ${mistakes}`));
  if(typeof legacyScenePlay!=='undefined'){
   const sceneRecap=legacyScenePlay.recap(sceneResults,cfg);
   if(sceneRecap)box.append(sceneRecap);
@@ -96,7 +124,7 @@ function next(total){
  progress(solved,total);
  const path=root.querySelector?.('.quest-path');
  if(path)paintQuest(path,total);
- const advance=button('next',solved===total?'Завершить':'Дальше',()=>{
+ const advance=button('next',playableStage?(solved===total?'К финишу':'Следующий этап'):(solved===total?'Завершить':'Дальше'),()=>{
   round++;
   if(round>=total)finish(total);
   else {
@@ -108,6 +136,7 @@ function next(total){
  });
  playfield.append(advance);
  advance.focus({preventScroll:true});
+ if(playableStage)advance.scrollIntoView?.({block:'nearest',behavior:'instant'});
 }
 function paintQuest(path,total){
  const length=Math.min(10,total);
@@ -122,6 +151,7 @@ function questPath(total,parent){
 }
 function roundFrame(question,type){
  const frame=e('div','round-layout round-'+type);
+ if(playableStage)frame.append(cataloguePlay.visual(cfg.id==='sound-train'?'queue':cfg.family,'round-world-art'));
  const brief=e('div','round-brief');
  const heading=e('h2','game-question',question);
  heading.tabIndex=-1;
@@ -198,7 +228,8 @@ function completeRound(question){
  }
  stopActivity();
  locked=false;
- roundFrame('Готово! Примени результат','scenario');
+ const title=legacyScenarios[cfg.id][1];
+ roundFrame(title,'scenario');
  legacyScenePlay.render(cfg,question,playfield,result=>{
   locked=true;
   sceneResults.push(result);
@@ -229,7 +260,7 @@ function renderRound(){
  progress(solved,rounds.length);
  if(typeof cataloguePlay!=='undefined'){
   if(q.play){cataloguePlay.render(q.play,playfield,()=>completeRound(q));return;}
-  cataloguePlay.familyMarker(brief);
+  if(!playableStage)cataloguePlay.familyMarker(brief);
   if(cfg.id==='sound-delivery'){
    const label=option=>typeof option==='string'?option:option.text;
    const expected=label(q.options[q.correct]);
@@ -358,7 +389,7 @@ function phrase(q,clue){
 function moveGridFocus(board,event){
  const direction={ArrowLeft: -1,ArrowRight: 1,ArrowUp: -2,ArrowDown: 2}[event.key];
  if(!direction)return;
- const cells=Array.from(board.children);
+ const cells=Array.from(board.children).filter(cell=>cell.tagName==='BUTTON');
  const index=cells.indexOf(event.target);
  if(index<0)return;
  const columns=getComputedStyle(board).gridTemplateColumns.split(' ').length;
@@ -482,7 +513,7 @@ function start(replay){
   const generated=replay||(hasAuthoredRounds?{rounds:cataloguePlay.rounds(cfg)}:makeExercise(cfg));
   if(!generated.pairs?.length&&!generated.rounds?.length)throw Error('Для этих параметров нет заданий.');
   currentExercise=generated.pairs?{pairs:generated.pairs}:{rounds:replay?generated.rounds:shuffle(generated.rounds)};
-  if(deliveryEdition&&!replay)currentExercise.rounds=currentExercise.rounds.slice(0,cfg.settings?.count||cfg.defaultCount);
+  if(cfg.defaultCount&&!replay&&currentExercise.rounds)currentExercise.rounds=currentExercise.rounds.slice(0,cfg.settings?.count||cfg.defaultCount);
  }catch(err){
   root.replaceChildren(e('p','game-feedback',err.message||'Измените настройки упражнения.'));
   return;
@@ -496,7 +527,13 @@ function start(replay){
  }
  rounds=currentExercise.rounds;
  if(deliveryEdition){
-  activityCleanup=deliveryPlayable.mount(root,rounds,{
+  const raceRounds=rounds.map(question=>{
+   if(!question.play)return question;
+   const [,,answer,distractors]=question.play;
+   return {...question,options:[answer,...distractors.split(',')],correct:0};
+  });
+  activityCleanup=deliveryPlayable.mount(root,raceRounds,{
+   theme:raceTheme,
    position:cfg.settings?.position,mode:cfg.settings?.mode,progress,
    onMistake:()=>{mistakes++;},
    onFinish:finish
@@ -506,7 +543,11 @@ function start(replay){
  renderRound();
 }
 if(deliveryEdition)document.body.classList.add('delivery-mode');
-const panel=document.querySelector?.('.game-panel');panel?.setAttribute('data-age',cfg.age||'under10');const theme=artwork?.cover(cfg.id);if(panel&&theme&&!illustrated){const frame=e('figure','game-theme');const img=e('img','game-theme-art');img.src=theme;img.alt='';img.decoding='async';img.draggable=false;img.onerror=()=>{frame.hidden=true;};frame.append(img);panel.prepend(frame);}$('title').textContent=cfg.name;$('stars').textContent='★'.repeat(cfg.level);
+if(playableStage){
+  document.body.classList.add('catalogue-playable');
+  document.body.dataset.family=cfg.family;
+}
+const panel=document.querySelector?.('.game-panel');panel?.setAttribute('data-age',cfg.age||'under10');const theme=artwork?.cover(cfg.id);if(panel&&theme&&!illustrated&&!playableStage){const frame=e('figure','game-theme');const img=e('img','game-theme-art');img.src=theme;img.alt='';img.decoding='async';img.draggable=false;img.onerror=()=>{frame.hidden=true;};frame.append(img);panel.prepend(frame);}$('title').textContent=cfg.name;$('stars').textContent='★'.repeat(cfg.level);
 const mode=$('word-mode');
 if(pictureMode&&mode){
  mode.hidden=false;mode.onclick=()=>{if(cfg.pictureWords)delete cfg.pictureWords;else cfg.pictureWords=artwork.words;mode.textContent=cfg.pictureWords?'Картинки':'Все слова';mode.setAttribute('aria-pressed',String(!!cfg.pictureWords));start();};

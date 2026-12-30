@@ -47,7 +47,8 @@ function playActivity(question, complete) {
   window.LogoFeedback?.answer(true);
   area.classList.add('activity-complete');
   status.textContent=question.success||text;
-  complete();
+  if(typeof playableStage==='undefined'||!playableStage||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)complete();
+  else timer=setTimeout(complete,460);
  }
  playfield.append(area);
  activityCleanup=actions[type](area,question,options,status,miss,win)||null;
@@ -304,7 +305,14 @@ function driveActivity(area,question,options,status,miss,win) {
   if(i>=2*columns)cell.classList.add('drive-platform');
   board.append(cell);
  }
- const car=e('span','drive-car',cfg.id==='sound-train'?'🚂':'🚚');
+ const car=e('span','drive-car');
+ if(typeof playableStage!=='undefined'&&playableStage){
+  const sprite=e('img','drive-sprite');
+  sprite.src='/game-assets/play-art/props/'+(cfg.id==='sound-train'?'train':'truck')+'.webp';
+  sprite.alt='';
+  sprite.draggable=false;
+  car.append(sprite);
+ }else car.textContent=cfg.id==='sound-train'?'🚂':'🚚';
  board.append(car);
  const stationLabels=stations.map(station=>activityLabel(station,question));
  depots.append(...stationLabels);
@@ -352,6 +360,24 @@ function driveActivity(area,question,options,status,miss,win) {
   event.preventDefault();
   move(...direction);
  });
+ if(typeof playableStage!=='undefined'&&playableStage){
+  instruction.textContent='Подъедь к нужной остановке стрелками или свайпом по полю. Забери груз и вернись в гараж.';
+  let gesture;
+  board.addEventListener('pointerdown',event=>{
+   if(event.button!==0||locked||gesture)return;
+   gesture={id:event.pointerId,x:event.clientX,y:event.clientY};
+   board.setPointerCapture(event.pointerId);
+  });
+  board.addEventListener('pointerup',event=>{
+   if(gesture?.id!==event.pointerId)return;
+   const dx=event.clientX-gesture.x,dy=event.clientY-gesture.y;
+   gesture=null;
+   if(Math.max(Math.abs(dx),Math.abs(dy))<18)return;
+   if(Math.abs(dx)>Math.abs(dy))move(Math.sign(dx),0);
+   else move(0,Math.sign(dy));
+  });
+  for(const type of ['pointercancel','lostpointercapture'])board.addEventListener(type,()=>{gesture=null;});
+ }
  area.append(instruction,board,depots,controls,load);
  paint();
 }
