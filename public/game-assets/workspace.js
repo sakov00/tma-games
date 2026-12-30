@@ -27,7 +27,8 @@
   const position=select([['any','Любая'],['start','В начале'],['middle','В середине'],['end','В конце']],s.position);
   const difficulty=select([['easy','Лёгкая'],['normal','Средняя'],['hard','Сложная']],s.difficulty);
   const authored=cfg.plays?.length||0;
-  const counts=authored&&authored<5?[authored,5,10,15,20,25,30]:[5,10,15,20,25,30];
+  const shortCount=cfg.defaultCount||authored;
+  const counts=shortCount&&shortCount<5?[shortCount,5,10,15,20,25,30]:[5,10,15,20,25,30];
   const count=select(counts.map(n=>[String(n),String(n)]),String(counts.includes(s.count)?s.count:counts[0]));
   const mode=select([['mixed','Смешанный'],['picture','Картинки'],['text','Слова']],s.mode);
   const hints=make('input');hints.type='checkbox';hints.checked=s.hints;
@@ -44,12 +45,12 @@
   const summary=make('summary','',mount?'⚙':'Настройки упражнения');
   summary.setAttribute('aria-label','Настройки упражнения');
   summary.title='Настройки упражнения';
-  details.append(summary,settingsForm(cfg,next=>{write('settings:'+cfg.id,next);onApply(next);details.open=false;},settings(cfg)||{sound:cfg.target||'',count:cfg.plays?.length||(cfg.mode==='mission'?5:10)}));
+  details.append(summary,settingsForm(cfg,next=>{write('settings:'+cfg.id,next);onApply(next);details.open=false;},settings(cfg)||{sound:cfg.target||'',count:cfg.defaultCount||cfg.plays?.length||(cfg.mode==='mission'?5:10)}));
   if(new URLSearchParams(location.search).get('configure')==='1')details.open=true;
   if(mount)mount.append(details);
   else $('title')?.after(details);
  }
- function run(cfg,settings,action,runId,total=0,mistakes=0){if(guest()||!runId)return Promise.resolve(false);return request(action,{id:runId,gameId:cfg.id,pupilId:read('activePupil',null),settings:settings||{...defaults,count:cfg.plays?.length||(cfg.mode==='mission'?5:10)},total,mistakes}).then(()=>true).catch(()=>false);}
+ function run(cfg,settings,action,runId,total=0,mistakes=0){if(guest()||!runId)return Promise.resolve(false);return request(action,{id:runId,gameId:cfg.id,pupilId:read('activePupil',null),settings:settings||{...defaults,count:cfg.defaultCount||cfg.plays?.length||(cfg.mode==='mission'?5:10)},total,mistakes}).then(()=>true).catch(()=>false);}
  function parse(value,fallback){try{return JSON.parse(value);}catch{return fallback;}}
  function launch(game,configure=false,custom){if(state&&game.access!=='free'&&game.level>state.tier){showStatus('Для этой игры нужен другой уровень.');return;}if(custom)write('settings:'+game.id,custom);const url='/games/'+encodeURIComponent(game.id)+'/index.html'+(configure?'?configure=1':'');if(!window.LogoGameHost?.open(url,game.name))location.href=url;}
  function showStatus(text){const n=$('workspace-status');if(n)n.textContent=text;}

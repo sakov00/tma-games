@@ -5,6 +5,7 @@ if(typeof location!=='undefined') { const requested=new URLSearchParams(location
 const root=$('play');let round=0,solved=0,locked=false,timer=null,runId=0,sessionId=null,mistakes=0;
 let playfield=root;
 const artwork=typeof speechGameArt==='undefined'?null:speechGameArt;
+const deliveryEdition=cfg.id==='sound-delivery'&&typeof deliveryPlayable!=='undefined';
 const illustrated=!!artwork&&['sound-hunt','sound-train','phrase-builder'].includes(cfg.id);
 const pictureMode=illustrated&&cfg.id!=='phrase-builder';
 if(pictureMode)cfg.pictureWords=artwork.words;
@@ -55,9 +56,14 @@ function finish(total){
  root.replaceChildren();
  progress(total,total);
  const box=e('div','finish');
- if(typeof cataloguePlay!=='undefined'&&cfg.family)box.append(cataloguePlay.visual(cfg.family,'play-finish-art'));
+ if(deliveryEdition){
+  const truck=e('img','play-finish-art');
+  truck.src='/game-assets/delivery-playable/truck.webp';
+  truck.alt='';
+  box.append(truck);
+ }else if(typeof cataloguePlay!=='undefined'&&cfg.family)box.append(cataloguePlay.visual(cfg.family,'play-finish-art'));
  else box.append(e('div','celebrate','🎉'));
- box.append(e('h2','','Молодец!'),e('p','','Ты выполнил все '+total+' заданий.'),e('p','',`Ошибочных попыток: ${mistakes}`));
+ box.append(e('h2','',deliveryEdition?'Доставка выполнена!':'Молодец!'),e('p','',deliveryEdition?'Доставлено грузов: '+total:'Ты выполнил все '+total+' заданий.'),e('p','',`Ошибочных попыток: ${mistakes}`));
  if(typeof legacyScenePlay!=='undefined'){
   const sceneRecap=legacyScenePlay.recap(sceneResults,cfg);
   if(sceneRecap)box.append(sceneRecap);
@@ -476,6 +482,7 @@ function start(replay){
   const generated=replay||(hasAuthoredRounds?{rounds:cataloguePlay.rounds(cfg)}:makeExercise(cfg));
   if(!generated.pairs?.length&&!generated.rounds?.length)throw Error('Для этих параметров нет заданий.');
   currentExercise=generated.pairs?{pairs:generated.pairs}:{rounds:replay?generated.rounds:shuffle(generated.rounds)};
+  if(deliveryEdition&&!replay)currentExercise.rounds=currentExercise.rounds.slice(0,cfg.settings?.count||cfg.defaultCount);
  }catch(err){
   root.replaceChildren(e('p','game-feedback',err.message||'Измените настройки упражнения.'));
   return;
@@ -488,8 +495,17 @@ function start(replay){
   return;
  }
  rounds=currentExercise.rounds;
+ if(deliveryEdition){
+  activityCleanup=deliveryPlayable.mount(root,rounds,{
+   position:cfg.settings?.position,mode:cfg.settings?.mode,progress,
+   onMistake:()=>{mistakes++;},
+   onFinish:finish
+  });
+  return;
+ }
  renderRound();
 }
+if(deliveryEdition)document.body.classList.add('delivery-mode');
 const panel=document.querySelector?.('.game-panel');panel?.setAttribute('data-age',cfg.age||'under10');const theme=artwork?.cover(cfg.id);if(panel&&theme&&!illustrated){const frame=e('figure','game-theme');const img=e('img','game-theme-art');img.src=theme;img.alt='';img.decoding='async';img.draggable=false;img.onerror=()=>{frame.hidden=true;};frame.append(img);panel.prepend(frame);}$('title').textContent=cfg.name;$('stars').textContent='★'.repeat(cfg.level);
 const mode=$('word-mode');
 if(pictureMode&&mode){

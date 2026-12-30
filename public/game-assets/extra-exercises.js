@@ -28,8 +28,13 @@ function makeExtraExercise(cfg,random=Math.random){
  switch(cfg.mechanic){
  case 'target-collect':case 'target-position':{
   const letter=(cfg.target||'Р').toLowerCase();const pool=cfg.settings?.mode==='text'||(cfg.settings?.mode!=='picture'&&!pics.some(x=>matchesPosition(x.word,letter,cfg.settings?.position)))?exerciseWords:pics;
-  const correct=pool.filter(x=>matchesPosition(x.word,letter,cfg.settings?.position)&&(cfg.mechanic!=='target-position'||x.word.indexOf(letter)===x.word.lastIndexOf(letter)));
-  const distractors=pool.filter(x=>!x.word.includes(letter));
+  const shortChoices=words=>{
+   if(cfg.id!=='sound-delivery'||!cfg.defaultCount||pool!==pics)return words;
+   const short=words.filter(item=>item.word.length<=6);
+   return short.length>=3?short:words;
+  };
+  const correct=shortChoices(pool.filter(x=>matchesPosition(x.word,letter,cfg.settings?.position)&&(cfg.mechanic!=='target-position'||x.word.indexOf(letter)===x.word.lastIndexOf(letter))));
+  const distractors=shortChoices(pool.filter(x=>!x.word.includes(letter)));
   if(!correct.length||distractors.length<2)throw Error('Для этой буквы и позиции пока недостаточно картинок. Выберите режим «Слова» или другую букву.');
   const prompt=(cfg.id==='sound-delivery'?'Подбери груз с буквой ':'Найди слово с буквой ')+letter.toUpperCase();
   rounds=repeat(()=>{const w=pick(correct);return cfg.mechanic==='target-position'?{prompt:'Где находится буква '+letter.toUpperCase()+'?',cue:w.word,cueArt:w.word,speech:w.word,options:['В начале','В середине','В конце'],correct:w.word.startsWith(letter)?0:w.word.endsWith(letter)?2:1}:question(prompt,' ',item(w),distractors.map(item));});break;
